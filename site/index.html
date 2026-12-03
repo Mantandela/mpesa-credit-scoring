@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuru · Credit scoring from M-Pesa statements (research prototype)</title>
+<meta name="description" content="Nuru is a final-year research prototype that scores informal-sector vendors from their M-Pesa statements and explains every score. All data and outcomes are simulated.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Nuru · Credit for the vendors banks overlook">
+<meta property="og:description" content="A research prototype that turns an M-Pesa statement into an explained credit score. All data and outcomes are simulated.">
+<meta property="og:image" content="assets/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A vendor at her market stall checking her phone, with a rising sun behind her">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Roboto:wght@300;400;500;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="util"><div class="in"><span><i></i>Vendors<b></b>Lenders</span><span>Research prototype &middot; Simulated data</span></div></div>
+<header class="nav"><div class="in">
+  <a class="logo" href="#top" aria-label="Nuru, back to top"><img src="assets/logo.png" alt="Nuru" width="137" height="44"></a>
+  <nav class="links" aria-label="Sections"><a href="#how">How it works</a><a href="#users">Who it is for</a><a href="#score">Score</a><a href="#models">Models</a><a href="#faq">Questions</a></nav>
+  <a class="btn sm js-try" href="#calculator">Try the score</a>
+</div></header>
+
+<main id="main">
+<div class="hero" id="top"><div class="wrap">
+  <div class="disc">
+    <div class="face"><img src="assets/hero.webp" alt="A vendor at her vegetable stall smiling at her phone, with a rising sun behind her" width="900" height="900" fetchpriority="high"></div>
+    <div class="badge" aria-label="Sample score 642"><b>642</b><span>Sample score</span></div>
+  </div>
+  <div>
+    <span class="tag">Final-year project</span>
+    <h1><span class="u">Credit</span> for the vendors banks overlook</h1>
+    <ul class="checks">
+      <li>Upload an M-Pesa statement as an Excel or CSV file.</li>
+      <li>Get a score from 300 to 850 and a risk tier.</li>
+      <li>See the reasons behind the score, in plain words.</li>
+      <li>Apply to a lender with your saved score check.</li>
+    </ul>
+    <a class="btn js-try" href="#calculator">Try the score</a>
+    <p class="fine">Simulated data. No real money, no account needed.</p>
+  </div>
+</div></div>
+
+<section id="how" style="padding-top:56px">
+  <div class="wrap center">
+    <h2>From a statement to a decision, in three steps</h2>
+    <p class="sub">Nuru, Swahili for light, turns mobile money behaviour into a score a vendor and a lender can both understand.</p>
+    <div class="cols3">
+      <div class="it"><div class="round"><img src="assets/how-upload.webp" alt="A hand holding a phone with a statement file and an upload arrow" width="640" height="640" loading="lazy" decoding="async"></div><p class="step">Step 1</p><h3>Upload a statement</h3><p>An M-Pesa statement as an Excel or CSV file. It is read once and never stored.</p></div>
+      <div class="it"><div class="round"><img src="assets/how-score.webp" alt="A score gauge glowing like a rising sun" width="640" height="640" loading="lazy" decoding="async"></div><p class="step">Step 2</p><h3>See the score and why</h3><p>A 300 to 850 score, a risk tier, seven business-health ratings and the top reasons.</p></div>
+      <div class="it"><div class="round"><img src="assets/how-lender.webp" alt="Two hands shaking under a striped market awning" width="640" height="640" loading="lazy" decoding="async"></div><p class="step">Step 3</p><h3>Apply to a lender</h3><p>Apply with the saved score check. The lender sees a summary and approves or declines.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="grey" id="users">
+  <div class="wrap center">
+    <h2>Three roles, one shared score</h2>
+    <p class="sub">Each role sees only what it needs, and the server checks the role on every page and every action.</p>
+    <div class="plans left">
+      <article class="plan"><header>Vendor</header><div class="pb"><p>Check your own score before you ask anyone for money.</p><ul>
+        <li>Upload a statement and get a score</li><li>See the reasons and seven business-health ratings</li>
+        <li>Apply with a saved score check from the last 30 days</li><li>Follow each application and its repayment status</li></ul></div></article>
+      <article class="plan l"><header>Lender</header><div class="pb"><p>Decide on a clear summary, not a pile of transactions.</p><ul>
+        <li>Review the applications sent to your organisation</li><li>See score, risk tier, reasons, request and estimated limit</li>
+        <li>Approve or decline once, with an optional note</li><li>Record what happened to each approved loan</li>
+        <li class="x">Never see the vendor's statement</li></ul></div></article>
+      <article class="plan a"><header>Administrator</header><div class="pb"><p>Keep the platform safe and accountable.</p><ul>
+        <li>See platform activity and recorded outcomes</li><li>Add lenders or admins; disable, enable or unlock accounts</li>
+        <li>Read the audit log in plain language</li><li>Export final repayment outcomes for review</li>
+        <li class="x">Cannot decide applications</li></ul></div></article>
+    </div>
+  </div>
+</section>
+
+<section id="problem">
+  <div class="wrap split">
+    <div class="photo"><img src="assets/vendors-section.webp" alt="Four informal vendors: a woman with a basket of vegetables, a phone accessories seller, a tailor at a sewing machine and a motorcycle taxi rider" width="1200" height="900" loading="lazy" decoding="async"></div>
+    <div>
+      <h2>Vendors have cash flow, not paperwork</h2>
+      <p class="sub">A market vendor can take customer payments every day yet have no payslip, no collateral and no credit file. Her M-Pesa statement already shows the cash flow a lender wants to see.</p>
+      <div class="facts">
+        <div><b>Who it is for</b><span>Informal-sector vendors who are paid through M-Pesa, and the small lenders, such as SACCOs and microfinance institutions, who could lend to them.</span></div>
+        <div><b>The gap</b><span>Without a formal history, there is little for a lender to score, and a vendor rarely learns why a request was turned down.</span></div>
+        <div><b>Nuru's answer</b><span>Score the behaviour already visible in mobile money, and explain every score in plain words.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="tinted" id="features">
+  <div class="wrap center">
+    <h2>What the score is built from</h2>
+    <p class="sub">Seven areas of business health, each read from the statement. Every direction was set from lending logic before any results were seen, and never tuned to the data.</p>
+    <div class="tbl left stack"><table>
+      <caption>The seven areas of the cash-flow scorecard, with their weights.</caption>
+      <thead><tr><th scope="col">Area</th><th scope="col">Weight</th><th scope="col">What it looks at</th><th scope="col">Lower risk when</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Income stability</th><td data-label="Weight">0.30</td><td data-label="What it looks at">Week-to-week swings in income, days with sales, repeat customers, number of sales, typical sale size</td><td data-label="Lower risk when">Income is steady, sales come on more days and more customers come back</td></tr>
+        <tr><th scope="row">Cash-flow buffer</th><td data-label="Weight">0.25</td><td data-label="What it looks at">Days ending near zero, typical and lowest balance, money left after payments and charges, balance trend</td><td data-label="Lower risk when">The wallet rarely runs dry and money is left over</td></tr>
+        <tr><th scope="row">Borrowing distress</th><td data-label="Weight">0.15</td><td data-label="What it looks at">Fuliza draws and amounts, payments funded by Fuliza, Fuliza repayment speed, failed payments, reversals</td><td data-label="Lower risk when">Fuliza is used rarely and repaid quickly</td></tr>
+        <tr><th scope="row">Affordability</th><td data-label="Weight">0.10</td><td data-label="What it looks at">The loan against monthly income, income going to Fuliza repayment, the loan term</td><td data-label="Lower risk when">The loan is small against income</td></tr>
+        <tr><th scope="row">Obligations</th><td data-label="Weight">0.10</td><td data-label="What it looks at">Months with bills paid, supplier payments, spending on bills and airtime</td><td data-label="Lower risk when">Bills are paid regularly and suppliers are paid</td></tr>
+        <tr><th scope="row">History and growth</th><td data-label="Weight">0.05</td><td data-label="What it looks at">Length of history, income trend, recent Fuliza draws</td><td data-label="Lower risk when">The history is longer and income is growing</td></tr>
+        <tr><th scope="row">Network</th><td data-label="Weight">0.05</td><td data-label="What it looks at">Distinct customers, share of till (Lipa na M-Pesa) payments</td><td data-label="Lower risk when">The vendor deals with more distinct customers</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">These areas and weights define the simulated scorecard that the outcomes were drawn from, and the seven ratings a vendor sees. The model itself learns from 52 features built from the statement; vendors see the top reasons for their own score.</p>
+  </div>
+</section>
+
+<section id="score">
+  <div class="wrap center">
+    <h2>Default risk, on a scale people understand</h2>
+    <p class="sub">The model estimates a probability of default for a typical request (KES 4,900 over 19 days), so the score describes the vendor, not the loan. A fixed formula turns it into a score from 300 to 850.</p>
+    <div class="calc" id="calculator">
+      <header>Loan amount tester</header>
+      <div class="cb">
+        <div>
+          <h3>Is this loan comfortable for this vendor?</h3>
+          <p class="sub" style="font-size:1.04rem">The app's amount tester compares a requested amount with the vendor's average monthly customer income. It never changes the score.</p>
+          <div class="facts small">
+            <div><b>Sample vendor</b><span>Simulated, about KES 206,300 of customer income a month; score 642, Moderate risk.</span></div>
+            <div><b>Estimated limit</b><span>Up to KES 29,600; comfortable up to KES 11,900.</span></div>
+          </div>
+          <span class="label-illus">Illustrative example</span>
+          <div class="calcpic"><img src="assets/calc.webp" alt="A vendor sliding a coin along a slider next to growing stacks of coins" width="640" height="640" loading="lazy" decoding="async"></div>
+        </div>
+        <div>
+          <label for="amount">Requested amount (KES)</label>
+          <div class="big" aria-live="polite"><output id="amountOut" for="amount">KES 5,000</output><span class="band-pill" id="band" data-band="comfortable">Comfortable</span></div>
+          <input id="amount" type="range" min="1000" max="150000" step="500" value="5000" aria-describedby="share">
+          <div class="track" aria-hidden="true"><i id="z1" style="width:7.4%;background:#2E9E5B"></i><i id="z2" style="width:49.8%;background:var(--gold)"></i><i id="z3" style="width:42.8%;background:#F08A3C"></i></div>
+          <div class="scale" aria-hidden="true"><span style="left:0">1,000</span><span style="right:0">150,000</span></div>
+          <div class="readout" id="share" aria-live="polite">
+            <span>Share of monthly income: <b id="pct">2.4%</b></span>
+            <span>Bands: comfortable up to <b>5.79%</b> of monthly income, stretched up to <b>41.08%</b>, heavy above.</span>
+          </div>
+          <div class="outcome"><div class="ph"><img id="oimg" src="assets/decision-approved.webp" alt="A vendor celebrating at her stall: within the limit" width="640" height="640" loading="lazy" decoding="async"></div>
+            <p><b id="ohead">Within the estimated limit</b><span id="otext">Apply would send this request to the lender, who makes the final decision.</span></p></div>
+        </div>
+      </div>
+    </div>
+    <p class="note">The bands are the app's: percentiles of what the 2,261 simulated applicants asked for against their income (the 50th and 85th). The limit is a prototype policy with illustrative tier factors, not any lender's rule.</p>
+
+    <div class="tbl left stack"><table>
+      <caption>Risk tiers. Score = 600 + 50 &times; log<sub>2</sub>(((1 &minus; PD) / PD) / 5), rounded and clipped to 300&ndash;850.</caption>
+      <thead><tr><th scope="col">Tier</th><th scope="col">Default risk (PD)</th><th scope="col">Score</th><th scope="col">Share of simulated applications</th><th scope="col">Tier factor (illustrative)</th><th scope="col">Typical simulated limit</th></tr></thead>
+      <tbody>
+        <tr><th scope="row" class="t-low">Low risk</th><td data-label="Default risk (PD)">below 8%</td><td data-label="Score" class="w">661&ndash;850*</td><td data-label="Share of simulated applications">22.2%</td><td data-label="Tier factor (illustrative)">0.50</td><td data-label="Typical simulated limit">Up to KES 45,500</td></tr>
+        <tr><th scope="row" class="t-mod">Moderate risk</th><td data-label="Default risk (PD)">8% to 17%</td><td data-label="Score" class="w">599&ndash;660*</td><td data-label="Share of simulated applications">40.2%</td><td data-label="Tier factor (illustrative)">0.35</td><td data-label="Typical simulated limit">Up to KES 16,400</td></tr>
+        <tr><th scope="row" class="t-high">High risk</th><td data-label="Default risk (PD)">17% to 30%</td><td data-label="Score" class="w">546&ndash;598*</td><td data-label="Share of simulated applications">19.5%</td><td data-label="Tier factor (illustrative)">0.15</td><td data-label="Typical simulated limit">Up to KES 2,100</td></tr>
+        <tr><th scope="row" class="t-vhigh">Very high risk</th><td data-label="Default risk (PD)">30% and above</td><td data-label="Score" class="w">300&ndash;545*</td><td data-label="Share of simulated applications">18.1%</td><td data-label="Tier factor (illustrative)">0</td><td data-label="Typical simulated limit">Not eligible</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">* The tier comes from the PD, not from the rounded score. The boundaries fall at 660.08, 598.28 and 545.02, so a score of exactly 660, 598 or 545 can belong to either neighbouring tier. At 600 the odds of repaying are 5 to 1, and every 50 points doubles them. Shares are of the 2,261 simulated applications at the typical request. Limits are for a typical simulated vendor of each tier.</p>
+  </div>
+</section>
+
+<section class="tinted" id="models">
+  <div class="wrap split">
+    <div>
+      <h2>Chosen to be explained, not only to be accurate</h2>
+      <p class="sub">Four approaches were compared on the same 350 test applications, from vendors the models never saw. The data cannot rank them: the intervals overlap, and every paired difference with the logistic model includes zero.</p>
+      <p class="callout">The test set holds only 62 defaults, so every interval is wide. The logistic model powers the app because each score can be explained line by line, with the reasons a vendor sees. The visible scorecard is the rule the simulated defaults were drawn from, so it is a ceiling to compare with, not a rival.</p>
+    </div>
+    <div class="chartbox">
+      <h3>Test AUC with 95% intervals</h3>
+      <p class="cap">Higher is better; 0.50 is a coin flip. 2,000 bootstrap resamples.</p>
+      <svg class="chart" viewBox="0 0 460 284" width="100%" role="img" aria-label="Test AUC with 95% intervals: Logistic (used) 0.726, 95% interval 0.650 to 0.799; Visible scorecard 0.747, 95% interval 0.672 to 0.812; Random forest 0.757, 95% interval 0.685 to 0.822; XGBoost 0.753, 95% interval 0.680 to 0.821. The intervals overlap."><line x1="196.0" y1="16" x2="196.0" y2="252" stroke="#D5D8E3"/><text x="196.0" y="274" text-anchor="middle" class="m" font-size="15">0.60</text><line x1="245.6" y1="16" x2="245.6" y2="252" stroke="#D5D8E3"/><text x="245.6" y="274" text-anchor="middle" class="m" font-size="15">0.65</text><line x1="295.2" y1="16" x2="295.2" y2="252" stroke="#D5D8E3"/><text x="295.2" y="274" text-anchor="middle" class="m" font-size="15">0.70</text><line x1="344.8" y1="16" x2="344.8" y2="252" stroke="#D5D8E3"/><text x="344.8" y="274" text-anchor="middle" class="m" font-size="15">0.75</text><line x1="394.4" y1="16" x2="394.4" y2="252" stroke="#D5D8E3"/><text x="394.4" y="274" text-anchor="middle" class="m" font-size="15">0.80</text><line x1="444.0" y1="16" x2="444.0" y2="252" stroke="#D5D8E3"/><text x="444.0" y="274" text-anchor="middle" class="m" font-size="15">0.85</text><text x="182" y="28" text-anchor="end" font-size="17" font-weight="700">Logistic (used)</text><line x1="245.2" y1="30" x2="393.5" y2="30" stroke="#3B2FC9" stroke-width="3" stroke-linecap="round"/><circle cx="320.6" cy="30" r="7" fill="#3B2FC9" stroke="#3B2FC9" stroke-width="3"/><text x="182" y="48" text-anchor="end" class="m" font-size="15">0.726 (0.650 to 0.799)</text><text x="182" y="88" text-anchor="end" font-size="17">Visible scorecard</text><line x1="267.8" y1="90" x2="406.8" y2="90" stroke="#0E1226" stroke-width="3" stroke-linecap="round"/><circle cx="341.8" cy="90" r="7" fill="#FFFFFF" stroke="#0E1226" stroke-width="3"/><text x="182" y="108" text-anchor="end" class="m" font-size="15">0.747 (0.672 to 0.812)</text><text x="182" y="148" text-anchor="end" font-size="17">Random forest</text><line x1="280.0" y1="150" x2="415.9" y2="150" stroke="#0E1226" stroke-width="3" stroke-linecap="round"/><circle cx="351.6" cy="150" r="7" fill="#FFFFFF" stroke="#0E1226" stroke-width="3"/><text x="182" y="168" text-anchor="end" class="m" font-size="15">0.757 (0.685 to 0.822)</text><text x="182" y="208" text-anchor="end" font-size="17">XGBoost</text><line x1="275.3" y1="210" x2="414.8" y2="210" stroke="#0E1226" stroke-width="3" stroke-linecap="round"/><circle cx="348.0" cy="210" r="7" fill="#FFFFFF" stroke="#0E1226" stroke-width="3"/><text x="182" y="228" text-anchor="end" class="m" font-size="15">0.753 (0.680 to 0.821)</text></svg>
+      <p class="cap" style="margin-top:12px">Logistic <data class="auc" value="0.726">0.726</data>, visible scorecard <data class="auc" value="0.747">0.747</data>, random forest <data class="auc" value="0.757">0.757</data>, XGBoost <data class="auc" value="0.753">0.753</data>.</p>
+    </div>
+  </div>
+</section>
+
+<section id="calibration">
+  <div class="wrap split">
+    <div class="chartbox">
+      <h3>Predicted against observed default</h3>
+      <p class="cap">Test set, ten groups of 35 applications. A well-calibrated model sits on the dashed line.</p>
+      <svg class="chart" viewBox="0 0 480 420" width="100%" role="img" aria-label="Reliability diagram for the test set: observed default rate against mean predicted default risk in ten groups of 35 applications, with 95% intervals. The points follow the diagonal; only the second group falls outside its interval."><line x1="76.0" y1="358.0" x2="464.0" y2="16.0" stroke="#8E93A8" stroke-dasharray="5 5"/><line x1="76.0" y1="358.0" x2="76.0" y2="363.0" stroke="#4F546B"/><text x="76.0" y="380.0" text-anchor="middle" class="m" font-size="15">0%</text><line x1="71.0" y1="358.0" x2="76.0" y2="358.0" stroke="#4F546B"/><text x="67.0" y="363.0" text-anchor="end" class="m" font-size="15">0%</text><line x1="131.4" y1="358.0" x2="131.4" y2="363.0" stroke="#4F546B"/><text x="131.4" y="380.0" text-anchor="middle" class="m" font-size="15">10%</text><line x1="71.0" y1="309.1" x2="76.0" y2="309.1" stroke="#4F546B"/><text x="67.0" y="314.1" text-anchor="end" class="m" font-size="15">10%</text><line x1="186.9" y1="358.0" x2="186.9" y2="363.0" stroke="#4F546B"/><text x="186.9" y="380.0" text-anchor="middle" class="m" font-size="15">20%</text><line x1="71.0" y1="260.3" x2="76.0" y2="260.3" stroke="#4F546B"/><text x="67.0" y="265.3" text-anchor="end" class="m" font-size="15">20%</text><line x1="242.3" y1="358.0" x2="242.3" y2="363.0" stroke="#4F546B"/><text x="242.3" y="380.0" text-anchor="middle" class="m" font-size="15">30%</text><line x1="71.0" y1="211.4" x2="76.0" y2="211.4" stroke="#4F546B"/><text x="67.0" y="216.4" text-anchor="end" class="m" font-size="15">30%</text><line x1="297.7" y1="358.0" x2="297.7" y2="363.0" stroke="#4F546B"/><text x="297.7" y="380.0" text-anchor="middle" class="m" font-size="15">40%</text><line x1="71.0" y1="162.6" x2="76.0" y2="162.6" stroke="#4F546B"/><text x="67.0" y="167.6" text-anchor="end" class="m" font-size="15">40%</text><line x1="353.1" y1="358.0" x2="353.1" y2="363.0" stroke="#4F546B"/><text x="353.1" y="380.0" text-anchor="middle" class="m" font-size="15">50%</text><line x1="71.0" y1="113.7" x2="76.0" y2="113.7" stroke="#4F546B"/><text x="67.0" y="118.7" text-anchor="end" class="m" font-size="15">50%</text><line x1="408.6" y1="358.0" x2="408.6" y2="363.0" stroke="#4F546B"/><text x="408.6" y="380.0" text-anchor="middle" class="m" font-size="15">60%</text><line x1="71.0" y1="64.9" x2="76.0" y2="64.9" stroke="#4F546B"/><text x="67.0" y="69.9" text-anchor="end" class="m" font-size="15">60%</text><line x1="464.0" y1="358.0" x2="464.0" y2="363.0" stroke="#4F546B"/><text x="464.0" y="380.0" text-anchor="middle" class="m" font-size="15">70%</text><line x1="71.0" y1="16.0" x2="76.0" y2="16.0" stroke="#4F546B"/><text x="67.0" y="21.0" text-anchor="end" class="m" font-size="15">70%</text><line x1="76.0" y1="358.0" x2="464.0" y2="358.0" stroke="#4F546B"/><line x1="76.0" y1="358.0" x2="76.0" y2="16.0" stroke="#4F546B"/><text x="270.0" y="414" text-anchor="middle" font-size="16">Mean predicted default risk</text><text transform="translate(18 187.0) rotate(-90)" text-anchor="middle" font-size="16">Observed default rate</text><line x1="102.9" y1="350.3" x2="102.9" y2="267.1" stroke="#3B2FC9" stroke-width="2"/><circle cx="102.9" cy="330.1" r="5.5" fill="#3B2FC9"/><line x1="113.8" y1="318.4" x2="113.8" y2="198.3" stroke="#B42318" stroke-width="2"/><circle cx="113.8" cy="274.2" r="5.5" fill="#B42318"/><line x1="123.6" y1="358.0" x2="123.6" y2="309.7" stroke="#3B2FC9" stroke-width="2"/><circle cx="123.6" cy="358.0" r="5.5" fill="#3B2FC9"/><line x1="131.5" y1="327.4" x2="131.5" y2="214.5" stroke="#3B2FC9" stroke-width="2"/><circle cx="131.5" cy="288.2" r="5.5" fill="#3B2FC9"/><line x1="140.1" y1="350.3" x2="140.1" y2="267.1" stroke="#3B2FC9" stroke-width="2"/><circle cx="140.1" cy="330.1" r="5.5" fill="#3B2FC9"/><line x1="155.4" y1="335.8" x2="155.4" y2="231.2" stroke="#3B2FC9" stroke-width="2"/><circle cx="155.4" cy="302.2" r="5.5" fill="#3B2FC9"/><line x1="180.8" y1="343.5" x2="180.8" y2="248.7" stroke="#3B2FC9" stroke-width="2"/><circle cx="180.8" cy="316.1" r="5.5" fill="#3B2FC9"/><line x1="214.6" y1="244.8" x2="214.6" y2="95.8" stroke="#3B2FC9" stroke-width="2"/><circle cx="214.6" cy="176.5" r="5.5" fill="#3B2FC9"/><line x1="276.8" y1="288.8" x2="276.8" y2="152.5" stroke="#3B2FC9" stroke-width="2"/><circle cx="276.8" cy="232.4" r="5.5" fill="#3B2FC9"/><line x1="365.4" y1="184.2" x2="365.4" y2="30.6" stroke="#3B2FC9" stroke-width="2"/><circle cx="365.4" cy="106.7" r="5.5" fill="#3B2FC9"/></svg>
+    </div>
+    <div>
+      <h2>Predicted risk that matches what happened</h2>
+      <p class="sub">On the test set the model predicted a mean default risk of 18.9% against 17.7% observed: well calibrated within the uncertainty of the data.</p>
+      <p class="callout">One group (the second) falls outside its interval, and the tiers are out of order on the test set. Neither shows up in the larger training or validation samples, so both are read as noise in a 62-default test set.</p>
+    </div>
+  </div>
+</section>
+
+<section class="grey" id="safeguards">
+  <div class="wrap split">
+    <div>
+      <h2>Built so sensitive data stays put</h2>
+      <p class="sub">A statement is personal. The system touches it as little as it can.</p>
+      <ul class="checks" style="margin-top:28px">
+        <li><span><b>Statements are never stored.</b> An upload is read once in memory and discarded; only the result is kept.</span></li>
+        <li><span><b>Lenders see a summary only:</b> score, risk tier, reasons, the request and the estimated limit. Never the statement.</span></li>
+        <li><span><b>Decisions are final.</b> A lender approves or declines once.</span></li>
+        <li><span><b>Every action is in an audit trail</b> of actions and ids, never statement content.</span></li>
+        <li><span><b>Roles are enforced on the server</b>, not only hidden in the interface.</span></li>
+        <li><span><b>Repayment outcomes are recorded by lenders</b> and exported for a future retraining that is reviewed by hand, never applied automatically.</span></li>
+      </ul>
+    </div>
+    <div class="photo"><img src="assets/lenders-section.webp" alt="A lender at a desk reviewing a vendor's score summary on a laptop" width="1200" height="900" loading="lazy" decoding="async"></div>
+  </div>
+</section>
+
+<section id="app">
+  <div class="wrap center">
+    <h2>Inside the app</h2>
+    <p class="sub">A Streamlit web app with a vendor, a lender and an administrator side.</p>
+    <div class="shots">
+      <figure class="shot" style="margin:0"><div class="pic"><img src="assets/empty-statement.webp" alt="A phone with a document and an upload arrow" width="640" height="640" loading="lazy" decoding="async"></div>
+        <div class="t"><h3>Check score</h3><p>The vendor uploads a statement (Excel or CSV, up to 10 MB) and gets the score, the reasons and an estimated limit.</p></div></figure>
+      <figure class="shot" style="margin:0"><div class="pic"><img src="assets/empty-applications.webp" alt="A clipboard with a smiling sun rising behind it" width="640" height="640" loading="lazy" decoding="async"></div>
+        <div class="t"><h3>History</h3><p>Every score check and application, with the lender's decision and, once approved, the repayment status.</p></div></figure>
+      <figure class="shot" style="margin:0"><div class="pic"><img src="assets/decision-approved.webp" alt="A vendor celebrating at her stall with a tick mark" width="640" height="640" loading="lazy" decoding="async"></div>
+        <div class="t"><h3>Lender decision</h3><p>The lender approves or declines once, with an optional note, and later records the repayment outcome.</p></div></figure>
+    </div>
+    <p class="note">Illustrations from the Nuru brand pack, drawn for these moments. They are not screenshots of the app.</p>
+  </div>
+</section>
+
+<section class="tinted" style="padding-block:72px">
+  <div class="wrap cta2">
+    <div>
+      <h2>See how an amount compares with income</h2>
+      <p class="sub">Move the slider on the loan amount tester and watch the band and the estimated limit respond.</p>
+      <p style="margin-top:28px"><a class="btn line" href="#calculator">Open the tester</a></p>
+    </div>
+    <div class="cta-img"><img src="assets/cta.webp" alt="A rising sun with gold coins above a striped market awning" width="750" height="1000" loading="lazy" decoding="async"></div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap center">
+    <h2>Frequently asked questions</h2>
+    <div class="faq">
+      <details><summary>Is any of this real data?</summary><div class="ans"><p>No. The statements, vendors, loans and outcomes are all simulated: 2,261 loan applications from 1,000 simulated vendors, of which 18.2% default by construction. The results show how well the method recovers a simulated outcome, not how it would perform on real borrowers. No real money moves.</p></div></details>
+      <details><summary>How is a score produced?</summary><div class="ans"><ol>
+        <li>A vendor uploads an M-Pesa statement as an Excel or CSV file.</li>
+        <li>The transactions become 52 features on income, balances, bills, suppliers and borrowing.</li>
+        <li>A logistic regression estimates the chance of default for a typical request (KES 4,900 over 19 days).</li>
+        <li>A fixed formula turns that probability into a score from 300 to 850 and one of four tiers.</li>
+        <li>A prototype policy turns the tier and the monthly income into an estimated limit.</li></ol></div></details>
+      <details><summary>What assumptions were made?</summary><div class="ans"><ul>
+        <li>The vendor personas, the scorecard weights and its directions are the author's assumptions; most persona numbers have no published source.</li>
+        <li>The score is worked out at a typical request, so it does not depend on the amount asked for; affordability is shown separately.</li>
+        <li>The tier factors behind the estimated limit are illustrative placeholders, and monthly income is turnover, not profit.</li></ul></div></details>
+      <details><summary>What are the gaps and limitations?</summary><div class="ans"><ul>
+        <li>All data and outcomes are simulated, so accuracy on real vendors is unknown.</li>
+        <li>The test set has only 62 defaults, so the AUC intervals are wide and no model ranking is claimed.</li>
+        <li>There is no statement-ownership check yet: the app does not verify that a statement belongs to the vendor who uploads it.</li>
+        <li>Lenders who sign up are not verified before they appear to vendors.</li>
+        <li>Scanned PDF statements cannot be read; Excel or CSV is needed.</li>
+        <li>Late Fuliza repayment, recorded after the loan, barely separates defaulters from others in the simulation (AUC <data class="auc" value="0.497">0.497</data>).</li></ul></div></details>
+      <details><summary>What are the next steps?</summary><div class="ans"><ul>
+        <li><b>The three-class outcome</b> (on time, late, defaulted) is planned work; lenders already record outcomes in those three classes.</li>
+        <li><b>Real repayment outcomes</b> from a partner lender, used in a retraining that is reviewed by hand.</li>
+        <li><b>A statement-ownership check</b> and verification of new lenders.</li>
+        <li><b>Calibration and monitoring</b> on real outcomes before any real lending.</li></ul></div></details>
+      <details><summary>What is it built with?</summary><div class="ans"><p>Python 3.11 with pandas, scikit-learn and XGBoost for the models, SHAP for the reasons shown to vendors, Streamlit for the web app, SQLAlchemy with SQLite or PostgreSQL for storage, and pytest with GitHub Actions for the tests.</p></div></details>
+    </div>
+  </div>
+</section>
+
+<section class="tinted center" style="padding-block:72px">
+  <div class="wrap narrow">
+    <h2>Approach credit with clarity</h2>
+    <p style="margin-top:26px"><a class="btn js-try" href="#calculator">Try the score</a></p>
+    <p class="fine">Simulated data. No real money, no account needed.</p>
+  </div>
+</section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <div class="fn">
+    <p>Scores on this page and in the app come from a model trained on simulated vendors. They illustrate the method and are not credit decisions.</p>
+    <p>Nuru is not affiliated with Safaricom or M-Pesa.</p>
+  </div>
+  <div class="fcols">
+    <div>
+      <a class="logo" href="#top" aria-label="Nuru, back to top"><img src="assets/logo.png" alt="Nuru" width="137" height="44" loading="lazy" decoding="async"></a>
+      <p class="tagline">Credit for the vendors banks overlook.</p>
+      <p class="meta">AI-based credit scoring for informal-sector vendors using M-Pesa transaction data. Final-year project, BSc Applied Computer Technology, USIU-Africa.</p>
+      <p class="meta"><b>Simulated data.</b> All data and outcomes are simulated.</p>
+    </div>
+    <div><h2>Project</h2><a href="#how">How it works</a><a href="#users">Who it is for</a><a href="#safeguards">Safeguards</a><a href="#app">Inside the app</a></div>
+    <div><h2>Evidence</h2><a href="#features">What the score is built from</a><a href="#calculator">Loan amount tester</a><a href="#models">Models</a><a href="#calibration">Calibration</a></div>
+    <div><h2>Source</h2>
+      <!-- Repository links: placeholders (href="#") until REPO_URL is set in script.js; opened from the repo, they point at the local files. -->
+      <a href="#" data-repo-path="README.md">Repository README</a>
+      <a href="#" data-repo-path="docs/README.md">Documentation</a>
+      <a href="#" data-repo-path="docs/calibration_report.md">Calibration report</a>
+      <a href="#faq">Questions</a>
+    </div>
+  </div>
+</div></footer>
+
+<script src="script.js"></script>
+</body>
+</html>

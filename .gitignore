@@ -155,8 +155,7 @@ venv.bak/
 .ropeproject
 
 # mkdocs/Zensical documentation
-/site
-
+nuru_site_design_v2/
 # mypy
 .mypy_cache/
 .dmypy.json
