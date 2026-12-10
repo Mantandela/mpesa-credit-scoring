@@ -1,11 +1,4 @@
-"""Apply to a lender with the vendor's latest SAVED score check: the check (date, score, risk level, estimated limit,
-comfortable amount), then the amount, the repay-within days, the lender and consent. There is no upload: the
-application is bound to that check, and the lender receives a summary built from it. The rules (the check is the
-vendor's own, at most service.APPLY_CHECK_MAX_AGE_DAYS old, the amount within its limit, no duplicate pending
-application) are enforced in service.submit_application, not only here.
-
-Without a saved check, or with only an expired one, the page says "Check your score again to apply" and offers
-Check score. Laptop: the check and the lender on the right, the request on the left. Phone: check, lender, request."""
+"""Apply screen: send a loan application to a lender using the vendor's latest saved score check."""
 from html import escape
 
 import streamlit as st
@@ -66,7 +59,7 @@ def render(conn, user) -> None:
     start_amount = int(el["comfortable_amount"] or 0) if eligible else 0
     start_amount = start_amount or int(check["request_amount"])
 
-    # drawn first (phone order: check, lender, request); from 1100px this column sits on the RIGHT
+    # drawn first so it leads on a phone; on a laptop it sits on the right
     side, main = ui.two_columns("apply", "rev")
     with side:
         _check_card(check)

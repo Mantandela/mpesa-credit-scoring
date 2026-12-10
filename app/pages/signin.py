@@ -1,4 +1,4 @@
-"""Sign in (all roles). A form, so Enter in either field submits."""
+"""Sign-in screen for all roles."""
 import streamlit as st
 
 from app import auth, components as ui, service
@@ -18,7 +18,7 @@ def render(conn, user=None) -> None:
                 try:
                     u = service.authenticate(conn, email, password)
                 except auth.AuthError as e:
-                    ui.auth_error(str(e))              # under the button: wrong password, unknown email, locked
+                    ui.auth_error(str(e))
                 else:
                     st.session_state.pop("signin_password", None)
                     ui.go(HOME_FOR[u["role"]], user_id=u["id"])

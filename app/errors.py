@@ -1,13 +1,4 @@
-"""Safe, diagnosable error reporting for the web app.
-
-An unexpected exception on a page is logged as ONE line:
-
-    incident=7F3A2C RuntimeError at app.pages.home:render:27
-
-i.e. only the exception CLASS, the module, function and line of the innermost frame inside app/, and a short random
-incident id that the user also sees. The exception message, its arguments and local variables are never logged:
-they could quote statement cells, file names, amounts or SQL values.
-"""
+"""Error reporting that logs only the exception class, location and an incident id, never the message."""
 import logging
 import secrets
 import sys
@@ -19,7 +10,7 @@ APP_DIR = ROOT / "app"
 LOGGER_NAME = "alama"
 
 log = logging.getLogger(LOGGER_NAME)
-if not log.handlers:                                  # Streamlit does not configure our logger; print to stderr
+if not log.handlers:  # Streamlit does not configure this logger
     _h = logging.StreamHandler(sys.stderr)
     _h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     log.addHandler(_h)

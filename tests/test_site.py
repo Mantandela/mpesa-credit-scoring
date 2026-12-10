@@ -1,9 +1,4 @@
-"""The project showcase site (site/): it opens from a folder, its links resolve, it is accessible and it stays honest.
-
-Checks: site/index.html exists; every local src and href resolves to a file; every <img> has a non-empty alt; there is
-exactly one <h1>; images and scripts are local (no http sources); no phone number or email address appears; every AUC
-shown on the page (marked <data class="auc">) appears in docs/calibration_report.md.
-"""
+"""Tests that the showcase site (site/) resolves its links, is accessible and shows only documented AUCs."""
 import re
 from html.parser import HTMLParser
 from pathlib import Path

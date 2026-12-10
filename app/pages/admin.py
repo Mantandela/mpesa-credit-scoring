@@ -1,9 +1,4 @@
-"""Admin screens: Overview, Users (and Add a lender or admin), Audit.
-
-Every screen reads and writes through app/staff_service.py, which checks the admin role on the server side. An admin
-sees counts, accounts and the audit log in plain language: never snapshots, lender notes, vendor names, amounts, file
-names or statement data, and cannot decide applications.
-"""
+"""Admin screens: Overview, Users and Audit."""
 import re
 from functools import lru_cache
 from html import escape
@@ -17,7 +12,6 @@ NOT_RECORDED = "Not recorded"
 MODEL_REPORT = theme.ROOT / "docs" / "model_report.md"
 
 
-# ------------------------------------------------------------------ overview
 METRICS = (("Scores run (7 days)", "scores_7d", "gauge", "Last 7 days"),
            ("Applications sent", "applications", "send", "All time"),
            ("Applications decided", "decided", "check_circle", "All time"),
@@ -35,8 +29,7 @@ def _metric(label: str, value, icon_name: str, sub: str = "") -> str:
 
 @lru_cache(maxsize=8)
 def test_auc(stem: str) -> str | None:
-    """The test AUC of the active model from the results table of docs/model_report.md (the model files carry no
-    metrics). None when the report or the model's row is missing: shown as "Not recorded", never guessed."""
+    """Test AUC of the active model from docs/model_report.md, or None if it is not recorded."""
     try:
         text = MODEL_REPORT.read_text(encoding="utf-8")
     except OSError:
@@ -82,8 +75,7 @@ def render_overview(conn, user) -> None:
 
 
 def _export_csv(user_id: int):
-    """The download's data, built only when the button is clicked (Streamlit runs it on its own thread, so it opens
-    its own connection). staff_service.export_outcomes checks the admin role again and writes the audit row."""
+    """Build the outcomes CSV on click; Streamlit runs this on its own thread, so it opens its own connection."""
     def build() -> bytes:
         from app import db
         conn = db.connect()
@@ -117,7 +109,6 @@ def _model_files_ok() -> bool:
         return False
 
 
-# ------------------------------------------------------------------ users
 def _status_html(u: dict) -> str:
     if u["status"] == "disabled":
         return ui.pill("Disabled", "neutral")
@@ -152,7 +143,7 @@ def _apply_action(conn, user) -> str | None:
 
 def render_users(conn, user) -> None:
     message = _apply_action(conn, user)
-    people = SS.list_users(conn, user)                             # the one query of the page
+    people = SS.list_users(conn, user)
     ui.page_header(user, "Users", f"{len(people)} account{'s' * (len(people) != 1)}",
                    actions=(("Add a lender or admin", "add_user", "admin_add", "primary"),))
     with st.container(key="card_users"):
@@ -178,8 +169,8 @@ def render_users(conn, user) -> None:
 
 
 def render_add_user(conn, user) -> None:
-    """Add a lender or an admin. The one-time password is drawn on THIS run only (a local variable): it is not put in
-    session state, the database (only its hash), the audit log or any log line, so it cannot be shown again."""
+    """Add a lender or admin. The one-time password exists only in this run; it is never
+    stored in session state or logged."""
     ui.page_header(user, "Add a lender or admin", "Users",
                    actions=(("Back to users", "back_users", "admin_users", "secondary"),))
     with st.container(key="card_add_user"):
@@ -207,7 +198,6 @@ def render_add_user(conn, user) -> None:
                 password = None
 
 
-# ------------------------------------------------------------------ audit
 def _page_to(n: int) -> None:
     st.session_state["audit_page"] = max(0, n)
 

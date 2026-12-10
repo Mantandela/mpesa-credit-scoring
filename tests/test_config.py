@@ -7,7 +7,6 @@ import features as Fe
 import toy
 
 
-# ---------------------------------------------------------------- scorecard
 def test_every_weight_set_covers_all_pillars_and_sums_to_one():
     for name, w in C.WEIGHT_SETS.items():
         assert set(w) == set(C.SCORECARD_PILLARS), name
@@ -45,7 +44,6 @@ def test_scorecard_coefficients_are_positive():
     assert C.SHOCK_COEF in C.SHOCK_COEF_LEVELS
 
 
-# ---------------------------------------------------------------- outcome design (90-day window, 30-day lateness)
 def test_outcome_window_settings_agree_with_each_other():
     assert C.OBS_WINDOW_DAYS == 90 and C.LATE_THRESHOLD_DAYS == 30
     assert C.FULIZA_COUNT_DAYS + C.LATE_THRESHOLD_DAYS == C.OBS_WINDOW_DAYS   # every counted draw has 30 days to be repaid
@@ -54,7 +52,6 @@ def test_outcome_window_settings_agree_with_each_other():
     assert 0 < lo < 1 < hi and C.SHOCK_INFLOW_EFFECT > 0
 
 
-# ---------------------------------------------------------------- personas
 def test_persona_shares_sum_to_one():
     assert sum(p["share"] for p in C.PERSONAS.values()) == pytest.approx(1.0)
 

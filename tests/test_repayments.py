@@ -1,6 +1,4 @@
-"""Repayment tracking: the rules in staff_service.record_repayment and export_outcomes (SQLite, and PostgreSQL when
-DATABASE_URL points at it), and the Decided page, vendor History and admin Overview screens (SQLite, AppTest).
-All outcomes here are simulated."""
+"""Tests for repayment tracking: the staff_service rules, the outcomes export and the related screens."""
 import csv
 import io
 from datetime import datetime, timedelta, timezone
@@ -37,7 +35,6 @@ def rows(conn, action):
     return [r for r in H.rows(conn, "audit_log") if r["action"] == action]
 
 
-# ================================================================ service rules
 def test_each_final_outcome_is_recorded_once_and_never_changes(env):
     c, a = env["conn"], env["a"]
     ids = [approved(env)["id"] for _ in range(3)]
@@ -201,7 +198,6 @@ def test_the_due_date_uses_the_nairobi_calendar_day():
     assert str(service.due_date(late_evening_utc, 13.2)) == "2026-12-10"     # part days round up
 
 
-# ================================================================ screens (SQLite, AppTest)
 @pytest.fixture
 def penv(tmp_path, monkeypatch):
     monkeypatch.setenv("APP_MODEL_PATH", str(tmp_path / "missing" / "logistic.joblib"))

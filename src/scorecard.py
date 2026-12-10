@@ -20,8 +20,8 @@ def scorecard_features() -> list:
 
 
 def feature_stats(feat: pd.DataFrame, columns=None) -> dict:
-    """{feature: {"median", "std", "mean"}} over `feat`. median and std (ddof=0) are what pillar_scores standardises with;
-    mean is stored for information only. Default columns: the scorecard features."""
+    """{feature: {"median", "std", "mean"}} over `feat` (default: the scorecard features).
+    median and std (ddof=0) are what pillar_scores standardises with."""
     out = {}
     for f in columns if columns is not None else scorecard_features():
         if f not in feat.columns:
@@ -34,9 +34,8 @@ def feature_stats(feat: pd.DataFrame, columns=None) -> dict:
 def pillar_scores(feat: pd.DataFrame, stats: dict = None) -> pd.DataFrame:
     """One column per pillar: average of direction x clipped z-score of its features.
 
-    stats=None (the default) standardises with the median and std of `feat` itself, as always. Passing `stats`
-    (from feature_stats on a reference population) standardises with those instead, so a single new application can
-    be placed on the same scale as the population the scorecard was built on."""
+    Standardises with `feat`'s own median and std by default; pass `stats` (from feature_stats) to place new
+    applications on a reference population's scale."""
     out = {}
     for pillar, members in C.SCORECARD_PILLARS.items():
         cols = []

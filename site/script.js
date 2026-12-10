@@ -1,11 +1,9 @@
-/* Nuru project showcase: the "Try the score" buttons, the repository links and the loan amount tester.
-   No external scripts, no build step. */
+/* Showcase page behaviour: "Try the score" links, repository links and the loan amount tester. */
 
 /* The live app's address. Leave empty and "Try the score" scrolls to the amount tester on this page. */
 var APP_URL = "";
 
-/* The GitHub repository, for example "https://github.com/<user>/<repo>" (no trailing slash). PLACEHOLDER: while it
-   is empty, the footer's repository links stay href="#" unless the page is opened from a copy of the repository. */
+/* The GitHub repository URL, without a trailing slash. Empty leaves the repository links as placeholders. */
 var REPO_URL = "";
 var REPO_BRANCH = "main";
 
@@ -31,8 +29,7 @@ var REPO_BRANCH = "main";
     }
   }
 
-  /* Repository links: GitHub when REPO_URL is set; the local files when the page is opened from the repository
-     (site/index.html, so the docs are one folder up); otherwise they stay placeholders. */
+  /* Repository links: GitHub when REPO_URL is set, else the local files when opened from the repository. */
   var repoLinks = document.querySelectorAll("[data-repo-path]");
   for (var j = 0; j < repoLinks.length; j++) {
     var path = repoLinks[j].getAttribute("data-repo-path");

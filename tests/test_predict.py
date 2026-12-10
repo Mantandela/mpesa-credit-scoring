@@ -1,9 +1,4 @@
-"""Tests for src/predict.py (score_statement) and src/build_reference.py.
-
-The main tests build a tiny logistic model and reference files from toy statements in a temporary folder, so they need
-no data and no trained artifacts. The last test reproduces stored predictions on the full data; it runs only when
-CREDIT_DATA_DIR is set (PowerShell: $env:CREDIT_DATA_DIR = "data"; python -m pytest tests/test_predict.py).
-"""
+"""Tests for src/predict.py (score_statement) and src/build_reference.py."""
 import json
 import os
 import re
@@ -64,7 +59,6 @@ def _score(art, statement, **kw):
     return P.score_statement(statement, model_path=art["model"], reference_path=art["ref"], **kw)
 
 
-# ---------------------------------------------------------------- reference files
 def test_reference_contents(toy_artifacts):
     ref = toy_artifacts["reference"]
     assert ref["features"] == toy_artifacts["F"]
@@ -92,7 +86,6 @@ def test_background_comes_from_train_vendors_only(toy_artifacts):
     assert (merged["_merge"] == "both").all()
 
 
-# ---------------------------------------------------------------- output
 def test_output_shape_and_ranges(toy_artifacts, raw_vendor):
     out = _score(toy_artifacts, raw_vendor, requested_amount=5000, requested_term_days=14)
     for k in ("probability_of_default", "score", "tier", "pillar_ratings", "top_reasons", "inputs_used", "warnings", "model_info"):
@@ -122,7 +115,6 @@ def test_shap_values_add_up_to_the_decision_function(toy_artifacts, raw_vendor):
         assert r["shap_value"] == e["shap_values"][r["feature"]]
 
 
-# ---------------------------------------------------------------- reasons
 def _reason_checks(out):
     reasons = out["top_reasons"]
     assert len(reasons) == 5
@@ -161,7 +153,6 @@ def test_missing_data_gives_neutral_notes_not_reasons(toy_artifacts):
     _reason_checks(out)
 
 
-# ---------------------------------------------------------------- the request does not move the score
 def test_score_does_not_depend_on_the_requested_loan(toy_artifacts, raw_vendor):
     outs = [_score(toy_artifacts, raw_vendor, requested_amount=a, requested_term_days=t)
             for a, t in ((1000, 7), (5000, 14), (20000, 30))]
@@ -258,7 +249,6 @@ def test_defaults_are_the_reference_medians(toy_artifacts, raw_vendor):
     assert out["inputs_used"]["transactions_after_date_ignored"] == 0
 
 
-# ---------------------------------------------------------------- warnings and errors
 def test_thin_history_warning(toy_artifacts):
     short = _score(toy_artifacts, toy.make_vendor(days=60))
     assert "thin_history" in [w["code"] for w in short["warnings"]]
@@ -334,7 +324,6 @@ def test_stale_reference_is_refused(toy_artifacts, tmp_path):
         P.score_statement(toy.make_vendor(), model_path=toy_artifacts["model"], reference_path=str(tmp_path / "reference.json"))
 
 
-# ---------------------------------------------------------------- uploads (score_uploaded_file)
 NAMES = ("JANE WANJIKU", "PETER OTIENO", "MARY AKINYI", "JOHN KAMAU", "GRACE MUTUA", "DAVID OCHIENG")
 PHONES = ("254712345678", "0722987654", "254733111222", "0711222333", "254700999888", "0799123456")
 
@@ -417,7 +406,6 @@ def test_upload_rejects_unsupported_and_empty_files_without_writing(toy_artifact
     assert not made and not any(d.iterdir())
 
 
-# ---------------------------------------------------------------- full data (opt-in)
 def test_reproduces_stored_predictions_on_the_full_data():
     base = os.environ.get("CREDIT_DATA_DIR")
     if not base:

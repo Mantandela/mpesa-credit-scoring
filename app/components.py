@@ -1,11 +1,4 @@
-"""Building blocks shared by the pages: status pills, icons, the responsive shell (sidebar, page header, tab bar), the
-hero score card and its chart, the estimated limit, quick actions, the Business health tiles, recent activity, and the
-sign-in / create-account pieces.
-
-Status is always a PILL (pill()): black text (#0E1226), and only the background carries the meaning. No status is ever
-shown as coloured text. One render per page: the same elements are laid out as a phone view or a laptop view by the CSS
-in theme.py.
-"""
+"""Shared UI building blocks: status pills, icons, the page shell, score cards and sign-in pieces."""
 from collections import namedtuple
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -19,7 +12,6 @@ APP_NAME = "Nuru"
 MUTED_HEX = theme.MUTED
 NAIROBI = timezone(timedelta(hours=3))
 
-# ------------------------------------------------------------------ status pills
 PILL_KINDS = ("good", "moderate", "high", "bad", "neutral", "brand")
 STATUS_KIND = {
     # applications
@@ -37,7 +29,7 @@ STATUS_KIND = {
     "active": "good", "locked": "bad", "disabled": "neutral",
     # eligibility
     "not eligible": "bad", "not eligible right now": "bad", "not enough income data": "neutral",
-    # repayment outcomes (service.REPAYMENT_LABEL): repaying neutral purple, on time green, late yellow, defaulted red
+    # repayment outcomes
     "repaying": "neutral", "repaid on time": "good", "repaid late": "moderate", "defaulted": "bad",
 }
 
@@ -51,8 +43,7 @@ def status_kind(label: str) -> str:
 
 
 def pill(text: str, kind: str | None = None) -> str:
-    """A status pill: 28px, 12px bold BLACK text (the .pill class sets #0E1226), the meaning in the background class
-    pill-<kind>. Never an inline colour."""
+    """A status pill; the meaning is carried by the background class, never by the text colour."""
     kind = kind or status_kind(text)
     if kind not in PILL_KINDS:
         raise ValueError(f"unknown pill kind {kind!r}")
@@ -60,7 +51,7 @@ def pill(text: str, kind: str | None = None) -> str:
 
 
 def md_escape(s: str) -> str:
-    """Plain text inside a Streamlit markdown label (button and expander labels)."""
+    """Escape text for a Streamlit markdown label."""
     return "".join("\\" + c if c in "\\`*_[]()#+-.!:|<>~$" else c for c in str(s))
 
 
@@ -75,7 +66,7 @@ def html(s: str, **kw) -> None:
 
 
 def cap(text: str) -> str:
-    """A small-caps label (11px, bold, letter-spaced, upper case): "Your score", "Quick actions", "Menu" ..."""
+    """A small-caps label."""
     return f'<div class="cap">{escape(text)}</div>'
 
 
@@ -105,7 +96,7 @@ def avatar(name: str, cls: str = "") -> str:
 
 
 def logo_html(width: int = 150) -> str:
-    """The Nuru logo (assets/brand/nuru-logo.png as a data URI), or the text "Nuru" when the file is missing."""
+    """The logo as an <img>, or the app name as text when the file is missing."""
     uri = theme.brand_uri(theme.LOGO_FILE)
     if uri:
         return f'<img src="{uri}" alt="{APP_NAME}" width="{width}">'
@@ -113,8 +104,8 @@ def logo_html(width: int = 150) -> str:
 
 
 def not_available(user: dict | None, message: str) -> None:
-    """The standard "not available" state: the title, the reason and a button home. Nothing else is drawn."""
-    from app.pages.signin import HOME_FOR                      # (import here: the pages import this module)
+    """Show the "not available" state: title, reason and a button home."""
+    from app.pages.signin import HOME_FOR  # local import avoids a circular import
     title("Not available")
     alert(message)
     if user:
@@ -142,7 +133,7 @@ def short_date(iso: str) -> str:
 
 
 def date_only(day: str) -> str:
-    """A calendar date ("2026-12-10") as "10 Dec 2026" (no time zone: it is already a Nairobi date)."""
+    """A Nairobi calendar date ("2026-12-10") as "10 Dec 2026"."""
     from datetime import date
     return date.fromisoformat(day).strftime("%d %b %Y")
 
@@ -178,7 +169,6 @@ def sign_out() -> None:
     st.session_state["page"] = "signin"
 
 
-# ------------------------------------------------------------------ the shell: one nav list, two navigation styles
 NavItem = namedtuple("NavItem", "key label icon page")
 VENDOR_NAV = (
     NavItem("home", "Home", "home", "home"),
@@ -243,9 +233,9 @@ def _menu_choose(page) -> None:
 
 @st.dialog("Menu", width="small")
 def menu_dialog(items=MENU_ITEMS, user: dict | None = None) -> None:
-    """The app menu (phone view): who is signed in and the account type, then the items of the signed-in role. A click
-    inside a dialog reruns only the dialog, so after a choice it asks for a full rerun, which draws the new page and
-    closes the dialog (main.py clears the flag on every full run)."""
+    """Phone menu: the signed-in user, then the role's items.
+    A click in a dialog reruns only the dialog, so a choice triggers a full rerun (see
+    _menu_choose)."""
     if st.session_state.pop(MENU_FLAG, False):
         st.rerun()
     if user:
@@ -256,8 +246,7 @@ def menu_dialog(items=MENU_ITEMS, user: dict | None = None) -> None:
 
 
 def _sidebar(user: dict, role: str, nav, active: str | None) -> None:
-    """Laptop sidebar (hidden by CSS below 900px): the logo, "Menu", the nav pills, then the user with a sign-out icon
-    button (its visible text is hidden by CSS and stays its accessible name; the tooltip says the same)."""
+    """Laptop sidebar: logo, navigation and the signed-in user with a sign-out button."""
     with st.container(key="shell_side"):
         html(f'<div class="side-brand">{logo_html(150)}</div><div class="cap side-menu-cap">Menu</div>')
         with st.container(key="side_nav"):
@@ -272,7 +261,7 @@ def _sidebar(user: dict, role: str, nav, active: str | None) -> None:
 
 
 def bottom_nav(nav, active: str | None) -> None:
-    """Phone tab bar, fixed to the bottom of the screen (hidden by CSS from 900px)."""
+    """Phone tab bar, fixed to the bottom of the screen."""
     with st.container(horizontal=True, key="bottom_nav"):
         for item in nav:
             st.button(item.label, key=f"nav_{item.key}", on_click=go, args=(item.page,), width="stretch")
@@ -280,8 +269,7 @@ def bottom_nav(nav, active: str | None) -> None:
 
 @contextmanager
 def shell(user: dict, role: str, nav, active: str | None, tabs: bool = True):
-    """The app frame around one page: the laptop sidebar, the content area, and the phone tab bar. `nav` is a list of
-    NavItem (the same list drives both navigation styles), `active` the key of the current item."""
+    """Frame a page with the laptop sidebar and phone tab bar; `active` is the current nav key."""
     html(theme.nav_css(nav, active))
     _sidebar(user, role, nav, active)
     with st.container(key="shell_main"):
@@ -291,8 +279,7 @@ def shell(user: dict, role: str, nav, active: str | None, tabs: bool = True):
 
 
 def page_header(user: dict, title_text: str, sub: str | None = None, actions=()) -> None:
-    """Page header: a small-caps line (`sub`) above the title (Outfit 600, 40px on a laptop, 30px under 900px), actions
-    on the right. Phone: menu button and avatar around the title (the sidebar has them on a laptop).
+    """Page header: caption, title, phone menu and avatar buttons, and actions on the right.
     actions: (label, key, page, "primary" | "secondary")."""
     with st.container(horizontal=True, key="page_head", vertical_alignment="center", gap="small"):
         # a real button: its visible label is hidden by CSS but stays its accessible name, "Menu"
@@ -312,15 +299,14 @@ def page_header(user: dict, title_text: str, sub: str | None = None, actions=())
 
 
 def two_columns(name: str, kind: str = "even") -> tuple:
-    """Two columns side by side from 1100px, stacked below. kind: "fixed" (the first column a little wider), "even"
-    (halves), "rev" (halves; the first column is drawn on the RIGHT on a laptop and comes first on a phone), "side" (the
-    second column 380px, e.g. the lender's Decision card)."""
+    """Two columns side by side on wide screens, stacked on narrow ones.
+    kind: "even" (halves), "fixed" (first column wider), "rev" (first column drawn on the
+    right on a laptop) or "side" (narrow second column)."""
     with st.container(key=f"grid_{kind}_{name}"):
         a, b = st.container(key=f"col_{name}_a"), st.container(key=f"col_{name}_b")
     return a, b
 
 
-# ------------------------------------------------------------------ the hero score card and its chart
 CHART_W, CHART_H, CHART_PAD = 300, 70, 10
 
 
@@ -334,8 +320,7 @@ def _trend_words(scores: list) -> str:
 
 
 def hero_chart(points: list) -> str:
-    """A small score-over-time line in yellow (oldest left; higher score = higher), the dates and scores under it.
-    points: [(created_at ISO, score)], oldest first."""
+    """Inline SVG line of scores over time. points: [(created_at ISO, score)], oldest first."""
     if not points:
         return ""
     scores = [int(s) for _, s in points]
@@ -365,8 +350,7 @@ def hero_chart(points: list) -> str:
 
 
 def score_hero(result: dict, points: list | None = None, label: str = "Your score", reasons_button: bool = False) -> None:
-    """The indigo hero card: the score (Outfit, about 88px) out of 850, a yellow tier pill, the estimated default risk
-    and (vendors only) the score-over-time line. Lenders pass no points: no history chart for them."""
+    """The hero card: score out of 850, risk tier, default risk and, for vendors, the score history."""
     with st.container(key="card_hero"):
         html(f'<div class="hero" role="group" aria-label="{escape(label)}"><div>{cap(label)}'
              f'<div class="hero-score">{int(result["score"])}<span class="hero-of">out of 850</span></div>'
@@ -378,7 +362,7 @@ def score_hero(result: dict, points: list | None = None, label: str = "Your scor
 
 
 def no_score_card() -> None:
-    """The only card on Home (and Result, Reasons) before the first check."""
+    """The card shown before the vendor's first score check."""
     with st.container(key="card_noscore"):
         html(f'<div class="noscore"><span class="icon-circle">{icon("gauge", theme.INDIGO, 24)}</span>'
              '<div class="section">See your credit score</div>'
@@ -391,8 +375,7 @@ FINAL_DECISION = "The lender makes the final decision."
 
 
 def limit_card(result: dict) -> None:
-    """The estimated limit ("Up to KES X"), the comfortable amount and the final-decision line; monthly inflow and the
-    transactions used under a rule."""
+    """The estimated loan limit card, with monthly inflow and transaction count."""
     el = result["eligibility"]
     inc, tx = result.get("monthly_income"), result.get("rows_read")
     with st.container(key="card_limit"):
@@ -414,7 +397,7 @@ QUICK_ACTIONS = (("qa_score", "Check score", "score"), ("qa_apply", "Apply", "ap
 
 
 def quick_actions() -> None:
-    """Four circular actions (60px circles, the label under each); Check score is filled indigo."""
+    """The row of quick action buttons."""
     with st.container(key="card_quick"):
         html(cap("Quick actions"))
         with st.container(horizontal=True, key="quick_row"):
@@ -422,8 +405,7 @@ def quick_actions() -> None:
                 st.button(label, key=key, on_click=go, args=(page,), width="stretch")
 
 
-# ------------------------------------------------------------------ Business health tiles
-PILLAR_HELP = {                         # what each area measures (true for every rating), never a verdict
+PILLAR_HELP = {  # neutral descriptions, true for every rating
     "Income stability": "How steady your weekly income is.",
     "Cash flow buffer": "How much money you keep in your wallet from day to day.",
     "Borrowing distress": "How much you rely on Fuliza and short-term borrowing.",
@@ -446,7 +428,7 @@ pillars_by_name = pillars_in_order
 
 
 def tiles(pillars: list) -> str:
-    """One tile per area: icon in a 44px soft circle, rating pill top right, Outfit title, one muted line."""
+    """One Business health tile per pillar: icon, rating pill, name and description."""
     out = []
     for p in pillars_in_order(pillars):
         out.append(f'<div class="tile"><div class="tile-top"><span class="icon-circle">'
@@ -461,7 +443,6 @@ def health_tiles(pillars: list, label: str = "Your financial life") -> None:
         html(cap(label) + tiles(pillars))
 
 
-# ------------------------------------------------------------------ recent activity (Home)
 N_ACTIVITY = 5
 EMPTY_ACTIVITY = "Nothing here yet. Check your score to get started."
 
@@ -490,7 +471,6 @@ def activity_card(checks: list, apps: list) -> None:
                      for when, ico, t, p in items))
 
 
-# ------------------------------------------------------------------ lender and admin pieces
 TIER_SHORT = {"Low risk": "Low", "Moderate risk": "Moderate", "High risk": "High", "Very high risk": "Very high"}
 
 
@@ -499,8 +479,7 @@ def tier_word(tier: str) -> str:
 
 
 def snapshot_limit(el: dict) -> tuple:
-    """(text, pill kind or None) of a snapshot's estimated limit: "Up to KES X", "Not eligible" (a red pill) or
-    "Not enough income data" (muted)."""
+    """(text, pill kind or None) for a snapshot's estimated limit."""
     mx = el.get("max_amount")
     if mx is None:
         return "Not enough income data", "unknown"
@@ -508,8 +487,7 @@ def snapshot_limit(el: dict) -> tuple:
 
 
 def risk_bars(counts: dict, label: str) -> str:
-    """Horizontal bars of {tier: count} (Low green, Moderate yellow, High orange, Very high red) with the share and
-    count as text, so the colour is never the only cue."""
+    """Horizontal bars of {tier: count}, labelled with share and count so colour is never the only cue."""
     total = sum(counts.values())
     rows = []
     for tier, n in counts.items():
@@ -521,7 +499,6 @@ def risk_bars(counts: dict, label: str) -> str:
     return f'<div class="bars" role="group" aria-label="{escape(label)}">{"".join(rows)}</div>'
 
 
-# ------------------------------------------------------------------ sign in / create account
 AUTH_HEADLINE = "Credit for the vendors banks overlook"
 AUTH_LEAD = "Score a statement, see what moves it, and apply to a lender."
 AUTH_POINTS = ("Score an Excel or CSV statement in seconds", "See what lifts or drags your score",
@@ -531,9 +508,7 @@ SIGNIN_ROLES = "Vendors, lenders and administrators sign in here."
 
 
 def auth_band() -> None:
-    """The dark navy panel of Sign in and Create account (identical on both, so switching does not shift the layout):
-    the left column from 900px, a short header strip (icon and headline) on a phone. No screenshot, no tilt. Also
-    injects the auth styles (theme.AUTH_CSS)."""
+    """The brand panel of the sign-in and sign-up pages; also injects their styles."""
     theme.inject_auth()
     uri = theme.brand_uri(theme.ICON_FILE)
     mark = f'<img src="{uri}" alt="">' if uri else icon("logo", "#FFFFFF", 26)
@@ -556,7 +531,7 @@ def auth_note(text: str, cls: str = "auth-hint") -> None:
 
 
 def auth_error(text: str, where=st) -> None:
-    """A sign-in or sign-up message: red text with a small icon, no box (read out by screen readers)."""
+    """A sign-in or sign-up error line, announced by screen readers."""
     where.markdown(f'<div class="auth-error" role="alert">{icon("alert", theme.DANGER, 16)}<span>{escape(text)}</span></div>',
                    unsafe_allow_html=True)
 

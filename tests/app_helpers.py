@@ -1,10 +1,4 @@
-"""Shared setup for the web app tests (tests/test_app_*.py). No real data and no trained artifacts are needed.
-
-build_app_models() trains the same tiny toy logistic model as tests/test_predict.py and writes reference.json with
-the REAL affordability cutoffs of the trained model (50th / 85th percentile 0.0564 / 0.4194), so band tests use the
-numbers the app shows. statement_csv() writes a synthetic statement with made-up names and phone numbers in the
-details, to check that none of it reaches the database, the audit log or the result.
-"""
+"""Shared setup for the web app tests: a toy model, reference files, statements and database backends."""
 import os
 import sys
 import uuid
@@ -82,8 +76,8 @@ def rows(conn, table: str, order_by: str = "id", **where) -> list:
 
 
 def all_text(conn) -> str:
-    """Every value in every table, as one string (for privacy checks). Password hashes and salts are left out: they
-    are random hex and can contain digit runs that look like phone numbers."""
+    """Every value in every table as one string, for privacy checks (password hashes
+    and salts excluded: their hex can look like phone numbers)."""
     out = []
     for t in ("users", "score_checks", "applications", "repayments", "audit_log"):
         for r in rows(conn, t):
@@ -91,7 +85,6 @@ def all_text(conn) -> str:
     return "\n".join(out)
 
 
-# ---------------------------------------------------------------- database backends for the tests
 # The default run uses SQLite only. Tests parametrised with BACKENDS also run on PostgreSQL when DATABASE_URL points
 # at one (they are marked `postgres` and skipped otherwise). Each PostgreSQL test gets its own throw-away schema
 # (search_path), so the tests never touch existing tables, even if DATABASE_URL points at a real database.

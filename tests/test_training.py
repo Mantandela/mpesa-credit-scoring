@@ -1,6 +1,4 @@
-"""Tests for stage 4, src/train_models.py: metrics, the three models, and a full small run of the script.
-
-The vendor split itself is tested in tests/test_split.py."""
+"""Tests for src/train_models.py: metrics, the three models, and a full small run of the script."""
 import json
 import os
 import sys
@@ -13,7 +11,6 @@ import pytest
 import train_models as T
 
 
-# ---------------------------------------------------------------- metrics
 def test_metrics_on_a_textbook_example():
     y, p = np.array([0, 0, 1, 1]), np.array([0.1, 0.4, 0.35, 0.8])
     m = T.metrics(y, p)
@@ -49,7 +46,6 @@ def test_bootstrap_interval_is_ordered_reproducible_and_resamples_whole_vendors(
     assert (lo, hi) == T.bootstrap_auc(y, p, vendors, n=200, seed=1)
 
 
-# ---------------------------------------------------------------- models and settings
 def _toy_xy(n=240, seed=0):
     rng = np.random.default_rng(seed)
     X = pd.DataFrame({"a": rng.normal(size=n), "b": rng.normal(size=n), "c": rng.normal(size=n)})
@@ -86,7 +82,6 @@ def test_grouped_cv_auc_returns_mean_and_spread():
     assert 0.5 < mean <= 1 and sd >= 0
 
 
-# ---------------------------------------------------------------- a full run of the script on a small table
 def _features_table(n_vendors=300, seed=0):
     rng = np.random.default_rng(seed)
     persona = rng.choice(["stable", "growing", "seasonal", "new", "struggling"], n_vendors)

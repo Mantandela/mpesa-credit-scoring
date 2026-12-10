@@ -14,7 +14,6 @@ def _sigmoid(x):
     return 1 / (1 + np.exp(-x))
 
 
-# ---------------------------------------------------------------- Wilson interval
 def test_wilson_known_values_and_edges():
     lo, hi = EC.wilson(5, 10)
     assert lo == pytest.approx(0.2366, abs=1e-4) and hi == pytest.approx(0.7634, abs=1e-4)      # symmetric at 0.5
@@ -28,7 +27,6 @@ def test_wilson_known_values_and_edges():
         assert lo <= k / n <= hi                                                                  # contains the rate
 
 
-# ---------------------------------------------------------------- Brier skill score
 def test_brier_skill_score():
     y = np.array([0, 0, 1, 1])
     perfect = EC.brier_skill(y, y.astype(float), 0.5)
@@ -39,7 +37,6 @@ def test_brier_skill_score():
     assert worse["brier"] == pytest.approx(0.81) and worse["brier_skill_score"] == pytest.approx(1 - 0.81 / 0.25)
 
 
-# ---------------------------------------------------------------- calibration slope and intercept
 def test_calibration_slope_near_one_for_a_perfectly_calibrated_predictor():
     rng = np.random.default_rng(7)
     p = _sigmoid(rng.normal(-1.5, 1.0, 20000))
@@ -74,7 +71,6 @@ def test_decile_table_has_equal_counts_and_wilson_bounds():
     assert ((t.wilson_low <= t.observed_default_rate) & (t.observed_default_rate <= t.wilson_high)).all()
 
 
-# ---------------------------------------------------------------- bootstrap
 def test_stratified_bootstrap_is_seeded_paired_and_matches_sklearn():
     rng = np.random.default_rng(5)
     y = np.r_[np.ones(20, int), np.zeros(80, int)]
@@ -98,7 +94,6 @@ def test_stratified_bootstrap_is_seeded_paired_and_matches_sklearn():
     assert lo < roc_auc_score(y, rng.normal(size=100)) + 0.5 and lo < hi
 
 
-# ---------------------------------------------------------------- score formula and tiers
 def test_score_formula_identity_with_the_app_code():
     pds = np.r_[np.linspace(0.001, 0.999, 2000), [1 / 6, 0.02, 0.05, 0.08, 0.17, 0.30, 0.5, 0.8]]
     assert np.array_equal(EC.score_formula(pds), scoring.pd_to_score(pds))

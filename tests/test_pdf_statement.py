@@ -1,9 +1,4 @@
-"""Tests for src/pdf_statement.py: the PDF reader, the read_statement dispatcher and the xlsx/csv time fix in clean.py.
-
-The PDFs are drawn with reportlab from a toy statement in the M-Pesa layout: customer block and summary table on page 1,
-page header and footer on every page, the column header repeated per page, wrapped details, newest first, two pages.
-Names and numbers in them are made up. Optional real-file test: set CREDIT_PDF (and CREDIT_PDF_PASSWORD if needed).
-"""
+"""Tests for src/pdf_statement.py, the read_statement dispatcher and the xlsx/csv time fix in clean.py."""
 import os
 import re
 import textwrap
@@ -129,7 +124,6 @@ def pdfs(tmp_path_factory):
     return {"df": df, "plain": plain, "locked": locked, "pages": n_pages, "dir": d}
 
 
-# ---------------------------------------------------------------- round trip
 def test_the_test_pdf_is_realistic(pdfs):
     assert pdfs["pages"] == 2
     assert pdfs["df"].details.map(lambda s: len(s) > 26).any()        # some details wrap
@@ -186,7 +180,6 @@ def test_oldest_first_pdf_reads_the_same(pdfs, tmp_path):
     assert b.completion_time.is_monotonic_increasing and len(a) == len(b)
 
 
-# ---------------------------------------------------------------- passwords and errors
 def test_password_protected_pdf(pdfs):
     a = PS.read_pdf_statement(pdfs["plain"])
     b = PS.read_pdf_statement(pdfs["locked"], password=PASSWORD)
@@ -252,7 +245,6 @@ def test_balance_breaks_are_counted_not_dropped(tmp_path):
     assert w["count"] == 2
 
 
-# ---------------------------------------------------------------- dispatcher and helpers
 def _sheet(df):
     return df.sort_values("completion_time", ascending=False).rename(columns={
         "receipt_no": "Receipt No.", "completion_time": "Completion Time", "details": "Details",
@@ -295,7 +287,6 @@ def test_mask_numbers():
     assert PS.counterparty_hash("") == "" and PS.counterparty_hash(" a  b ") == PS.counterparty_hash("A B")
 
 
-# ---------------------------------------------------------------- the real statement (opt-in, never committed)
 def test_real_pdf_statement_if_provided():
     path = os.environ.get("CREDIT_PDF")
     if not path:

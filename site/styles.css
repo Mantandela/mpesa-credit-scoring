@@ -1,6 +1,4 @@
-/* Nuru project showcase. Single light theme. Layout follows design v2: utility bar, split hero with a round
-   picture, centred headings, round illustration columns, plan cards with a coloured header strip, bordered tables,
-   FAQ accordion and a multi-column footer. */
+/* Styles for the Nuru project showcase page. */
 :root {
   color-scheme: light;
   --indigo: #3B2FC9;

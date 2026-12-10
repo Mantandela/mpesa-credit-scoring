@@ -1,9 +1,4 @@
-"""Check score: upload a statement and get the score with the estimated eligibility. No loan request here.
-Laptop: the upload card and "How to export" side by side; phone: stacked.
-
-While the score is computed the upload card tilts away and a "Reading your statement" card shows; the Result page then
-tilts its hero card in (theme.MOTION_CSS, CSS only). The score is computed once, exactly as before: the animation adds
-no waiting."""
+"""Check score screen: upload a statement and score it."""
 from html import escape
 
 import streamlit as st
@@ -18,7 +13,7 @@ READING = "Reading your statement"
 def render(conn, user) -> None:
     theme.inject_motion()
     ui.page_header(user, "Check score", "Excel or CSV from M-Pesa")
-    reading = st.empty()                                     # the "Reading your statement" card while scoring
+    reading = st.empty()
     n = st.session_state.setdefault("upload_n", 0)          # a new key clears the uploader after scoring
     upload, how = ui.two_columns("score", "even")
     with upload, st.container(key="card_upload"):

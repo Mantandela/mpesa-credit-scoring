@@ -1,6 +1,4 @@
-"""Result: the hero score card (with the score over time) and the estimated limit, then the Business health tiles and
-"Apply to a lender". The score itself comes from Check score; nothing is re-scored here. Right after a score was
-computed the hero card tilts in (theme.MOTION_CSS)."""
+"""Result screen: the latest score, estimated limit and business health."""
 import streamlit as st
 
 from app import components as ui, theme
@@ -11,7 +9,7 @@ FINAL_DECISION = ui.FINAL_DECISION
 
 def render(conn, user) -> None:
     theme.inject_motion(*(("tilt-in-hero",) if st.session_state.pop("just_scored", False) else ()))
-    checks, result = checks_and_result(conn, user)        # one checks query: the latest 5 (card and chart)
+    checks, result = checks_and_result(conn, user)
     if result is None:
         ui.page_header(user, "Your result", "Result")
         ui.no_score_card()

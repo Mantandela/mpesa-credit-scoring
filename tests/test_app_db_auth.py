@@ -1,8 +1,4 @@
-"""Web app: database schema, password hashing, sign-in, lockout and the role guard (app/db.py, app/auth.py).
-
-Every database test runs on SQLite; with DATABASE_URL pointing at PostgreSQL the same tests also run there
-(marked `postgres`, each in its own temporary schema).
-"""
+"""Tests for the database schema, password hashing, sign-in, lockout and role guard."""
 import threading
 
 import pytest

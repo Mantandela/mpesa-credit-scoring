@@ -1,9 +1,4 @@
-"""Regression tests for clean.read_real_statement (mixed timestamp formats, skipped-row accounting) and for putting
-same-second rows in running-balance order (pdf_statement.order_same_second_rows, used by read_statement).
-
-Background: under pandas 3, a sheet that mixed 'YYYY-MM-DD HH:MM:SS' and 'YYYY-MM-DD HH:MM:SS.ffffff' lost every row
-in the minority format without a message (the author's statement kept 476 of 3,099 transactions).
-"""
+"""Regression tests for clean.read_real_statement and pdf_statement.order_same_second_rows."""
 import warnings
 
 import numpy as np
@@ -56,7 +51,6 @@ def _read(path):
         return clean.read_real_statement(path)
 
 
-# ---------------------------------------------------------------- mixed timestamp formats
 @pytest.mark.parametrize("ext", [".csv", ".xlsx"])
 def test_mixed_time_formats_lose_no_row(tmp_path, ext):
     if ext == ".xlsx":
@@ -113,7 +107,6 @@ def test_single_format_output_is_unchanged(tmp_path):
     assert got.attrs["warnings"] == []
 
 
-# ---------------------------------------------------------------- never drop rows silently
 def test_page_clutter_is_accounted_for(tmp_path):
     df = toy.make_vendor(days=20)
     sheet = _sheet(df)
@@ -168,7 +161,6 @@ def test_read_statement_passes_the_counts_on(tmp_path):
     assert "unparsed_rows" in [w["code"] for w in got.attrs["warnings"]]
 
 
-# ---------------------------------------------------------------- same-second rows
 def _same_second_statement():
     """Toy statement where every fee shares the second of its withdrawal and is listed BEFORE it, as statements do."""
     df = toy.make_vendor(days=60)

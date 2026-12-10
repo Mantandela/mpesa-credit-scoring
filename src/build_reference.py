@@ -1,27 +1,6 @@
-"""Build the reference files that src/predict.py needs to score one new statement.
+"""Build models/reference.json and the SHAP background that src/predict.py needs to score a statement.
 
-Writes two files into models/ (next to the trained models; built from synthetic data only, no personal data):
-    models/reference.json            feature list, scorecard standardisation, pillar distributions, request defaults
-    models/shap_background.parquet   200 training applications (raw features) used as the SHAP background
-
-RERUN THIS SCRIPT whenever the model or the features change: after `python src/train_models.py`, after rebuilding
-features (src/features.py) or the scorecard (src/scorecard.py). predict.py checks that the feature list in
-reference.json equals the model's, but it cannot notice a stale distribution.
-
-Contents of reference.json
-- features: the model's feature list (asserted equal to data/processed/feature_columns.json)
-- scorecard.stats: per scorecard feature, the median and std (ddof=0) that scorecard.pillar_scores standardises with,
-  over ALL applications in features.parquet (the same population scorecard.py used), plus the mean (information only)
-- feature_medians: median of every model feature over the same population (used to say "high" or "low" in reasons)
-- pillar_distribution: 101 percentile points (0, 1, ..., 100) of each of the seven pillar scores over all applications
-- requested_amount / requested_term_days: median, 1st and 99th percentile (the request the score is worked out at,
-  self-check defaults and clipping range)
-- affordability_bands: 50th and 85th percentile of amount_to_avg_monthly_income_90 over all applications with income
-  (cutoffs of the comfortable / stretched / heavy affordability band in predict.py)
-- background: how the SHAP background was drawn (TRAIN vendors from train_models.split_vendors, 200 rows, seed 42)
-
-Run from the repo root:  python src/build_reference.py
-"""
+Rerun after retraining the model or changing the features or scorecard."""
 import argparse
 import json
 import sys

@@ -74,7 +74,6 @@ def test_unknown_feature_raises():
         FL.family("not_a_feature")
 
 
-# ---------------------------------------------------------------- families and reason selection
 def test_every_feature_belongs_to_exactly_one_family():
     feats = _features_from_code()
     for p in _feature_columns_files():

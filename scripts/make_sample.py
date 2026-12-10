@@ -1,19 +1,4 @@
-"""Cut a small sample out of the full generated data so it can be pushed to GitHub and used by the tests.
-
-Run from the repo root, after the pipeline has produced the full data (generator, clean, features, scorecard):
-    python scripts/make_sample.py                       40 vendors, spread over the five personas
-    python scripts/make_sample.py --n-vendors 60        a larger sample
-    python scripts/make_sample.py --seed 7              a different draw of vendors
-
-Reads   data/synthetic/ (vendors, loan_applications, transactions),
-        data/interim/transactions_clean.parquet,
-        data/processed/ (features.parquet, feature_columns.json)
-Writes  data/sample/synthetic/, data/sample/interim/, data/sample/processed/  (same file names, same layout)
-
-The sample keeps every vendor's whole statement and all of their applications, so the features and labels in it are exactly
-the rows of the full run. Nothing is recomputed, which means the sample's default rate is only roughly the full 17%.
-Files are written with zstd compression to keep them small. Nothing in data/ other than data/sample/ is changed.
-"""
+"""Cut a small sample of the generated data into data/sample/ for the tests."""
 import argparse
 import json
 import os

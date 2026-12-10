@@ -1,7 +1,4 @@
-"""Profile: who is signed in, Security (change password), Preferences (each toggle is stored as soon as it is
-switched; delete saved results), the privacy line and a danger "Sign out" pill.
-
-render_account() is the same page for lenders and admins: the identity card, Security and Sign out."""
+"""Profile screens: account details, security, preferences and sign out."""
 from html import escape
 
 import streamlit as st

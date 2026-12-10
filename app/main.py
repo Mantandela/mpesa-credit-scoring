@@ -1,15 +1,4 @@
-"""Web app entry point: the vendor, lender and admin screens.
-
-    streamlit run app/main.py        (from the repo root, so .streamlit/config.toml is used)
-
-Screens are routed through st.session_state["page"]; every screen declares the role it needs and the router applies
-the role guard before rendering (and every lender and admin service call checks the role again, see
-app/staff_service.py). Each role has its own shell: the same frame with its own nav list. Prototype: all scores come
-from a model trained on simulated data.
-
-Database: DATABASE_URL (environment or st.secrets) selects PostgreSQL, e.g. Neon; otherwise SQLite at
-data/private/app.db. See docs/database.md.
-"""
+"""Web app entry point and page router (run with: streamlit run app/main.py)."""
 import sys
 from pathlib import Path
 
@@ -60,20 +49,19 @@ def _active(page: str) -> str | None:
 
 @st.cache_resource
 def _warm_up_once():
-    service.warm_up()          # loads the model in a background thread so the first score is quicker
+    service.warm_up()  # load the model in the background so the first score is quicker
     return True
 
 
 @st.cache_resource(show_spinner=False)
 def _engine(url: str):
-    """One engine per database per process (tables created on first use). The URL is a cache key only."""
+    """One engine per database per process; the URL is only the cache key."""
     return db.get_engine(url)
 
 
 @st.cache_resource(show_spinner=False)
 def _schema_problems(url: str) -> tuple:
-    """Checked once per database at start-up. An out-of-date schema is logged once for the developer (which columns;
-    never the URL) and every page then shows a short card instead of failing on the first insert or select."""
+    """Columns missing from the database, checked once per database and logged without the URL."""
     missing = tuple(db.schema_problems(_engine(url)))
     if missing:
         errors.log.error("%s Missing: %s", db.SCHEMA_OUT_OF_DATE, ", ".join(missing))
@@ -94,7 +82,7 @@ def run() -> None:
     _warm_up_once()
     url = db.database_url()
     try:
-        conn = db.connect(_engine(url))               # one connection per run, closed below
+        conn = db.connect(_engine(url))
         problems = _schema_problems(url)
     except db.DatabaseUnavailable as e:
         ui.title("Not available")
@@ -110,7 +98,7 @@ def run() -> None:
         with body.container():
             _route(conn)
     except Exception as e:                            # noqa: BLE001 - st.rerun/st.stop are BaseException, not caught
-        iid = errors.report(e)                        # one log line: class, app location, incident id; no message
+        iid = errors.report(e)
         body.empty()
         try:
             conn.rollback()

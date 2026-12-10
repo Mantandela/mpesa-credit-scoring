@@ -1,12 +1,4 @@
-"""The generator must match the persona table (docs/personas.md) for supplier payments, bills and Fuliza restocks.
-
-Runs the generator in memory (120 vendors, seed 42, full histories, about 25 seconds) and checks every rule in
-src/persona_check.py: one rule per persona-table cell. The rules read only statements, personas and features, never an
-outcome, so a failure here means the generator and the written table disagree, not that a model got worse.
-
-The persona mix is set to 20% each for this test only, so every persona has about 24 vendors; the mix does not change
-how a vendor of a persona behaves. The seed is fixed; the rules also passed for seeds 1 to 9 when they were written.
-"""
+"""Tests that the generator matches the persona table in docs/personas.md."""
 import pytest
 
 import config as C

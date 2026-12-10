@@ -88,11 +88,9 @@ def simulate_vendor(rng, v, end_date, out, n_days, shocks):
     pending_bills = {}
     cv = v["weekly_cv"]
     week_factor = 1.0
-    # Supplier and bill payments (assumptions.md row 8). The supplier payment is a share of the takings since the last
-    # supplier day, the bill a share of the takings since the last bill day. At the start of each supplier week the
-    # vendor decides whether it will pay the supplier; on the bill day, whether it pays the bill on time. A wallet that
-    # cannot cover such a payment is topped up with a cash deposit at an agent first, so supplier_prob and bill_miss set
-    # how regular the payments are, not the payment's size against a wallet emptied by the end-of-day withdrawal.
+    # Supplier and bill payments (assumptions.md row 8) are a share of the takings since the last payment day. A
+    # wallet that cannot cover one is topped up by a cash deposit first, so supplier_prob and bill_miss alone set how
+    # regular the payments are.
     sup = {"plan": False, "share": 0.0, "due": 0.0}      # this week: will the vendor pay? its share; amount so far
     bill = {"share": 0.0, "due": 0.0}                     # this bill month: its share; amount so far
 
@@ -190,10 +188,8 @@ def simulate_vendor(rng, v, end_date, out, n_days, shocks):
                     kind = "till_in" if is_till[k] else "send_in"
                     events.append((int(secs[k]), kind, amt, new_or_repeat_customer()))
 
-        # Small mid-week restocks: as often as the vendor restocks at all (supplier_prob), as much as it uses Fuliza
-        # (fuliza_prop), following its sales level (trend, season, shock). Bought at dawn, before the day's sales, so
-        # a wallet emptied the night before needs Fuliza, repaid from the first sales. A growing vendor restocks with
-        # Fuliza more and more often; a struggling vendor rarely restocks, and less over time (personas.md).
+        # Small dawn restocks, scaled by supplier_prob, fuliza_prop and sales level. They come before the day's
+        # sales, so a wallet emptied the night before needs Fuliza.
         level = trend * math.sqrt(s) * shock_mult
         p_restock = v["supplier_prob"] * v["fuliza_prop"] * C.SMALL_RESTOCK_PER_WEEK / 7 * level
         if active and rng.random() < min(p_restock, 1.0):

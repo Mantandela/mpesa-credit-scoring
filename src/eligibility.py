@@ -1,21 +1,4 @@
-"""Estimated loan eligibility from a score result. PROTOTYPE POLICY: placeholder values, not validated.
-
-    eligibility(tier, monthly_income, cutoffs) -> {"status", "max_amount", "comfortable_amount", ...}
-
-Rule (all amounts KES, rounded DOWN to the nearest 100):
-    max_amount         = tier_factor[tier] * cutoffs.stretched * monthly_income
-    comfortable_amount = min(cutoffs.comfortable * monthly_income, max_amount)
-    status             = "eligible" if max_amount > 0 else "not_eligible"
-                         "unknown" (no amounts) when monthly income is missing or <= 0
-
-cutoffs are the affordability band cutoffs in models/reference.json (amount_to_avg_monthly_income_90 at the 50th
-percentile = comfortable, 85th = stretched; about 0.058 and 0.411 for the trained model). They are always read from
-the reference file, never written here.
-
-Caveats: the tier factors are placeholders chosen for the prototype; monthly income is the statement's customer
-TURNOVER (money received), not profit; the cutoffs describe simulated applicants; nothing here is validated on real
-repayment outcomes. The lender makes the final decision.
-"""
+"""Estimated loan eligibility from a score result (prototype policy with placeholder values)."""
 import json
 import math
 from dataclasses import dataclass
@@ -62,7 +45,10 @@ def _round_down(x: float) -> int:
 
 
 def eligibility(tier: str, monthly_income, cutoffs: Cutoffs) -> dict:
-    """Estimated eligibility for one vendor. See the module docstring for the rule and its caveats."""
+    """Estimated eligibility for one vendor; amounts are KES rounded down to the nearest 100.
+
+    max_amount = tier factor * cutoffs.stretched * monthly income, and comfortable_amount =
+    min(cutoffs.comfortable * monthly income, max_amount). Status is "unknown" without positive monthly income."""
     factor = ELIGIBILITY_POLICY["tier_factor"][tier_key(tier)]
     if monthly_income is None or not math.isfinite(float(monthly_income)) or float(monthly_income) <= 0:
         return {"status": "unknown", "max_amount": None, "comfortable_amount": None, "tier_factor": factor}

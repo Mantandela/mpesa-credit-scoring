@@ -14,7 +14,7 @@ def load(d, name):
 
 
 def load_transactions(d, groups):
-    """Large files are written in chunks of 50 vendors. Read only the first `groups` chunks (0 = all)."""
+    """Read the first `groups` 50-vendor chunks of a large parquet file (0 = all)."""
     p = os.path.join(d, "transactions.parquet")
     if os.path.exists(p):
         try:

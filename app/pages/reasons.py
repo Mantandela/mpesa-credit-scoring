@@ -1,6 +1,4 @@
-"""Reasons, plus a what-if "Test an amount" tool. The slider recomputes ONLY the affordability band from monthly
-income; it never re-scores and never changes the estimated limit. Laptop: two columns; phone: stacked. The reasons
-card tilts in when the page opens (not on every slider move)."""
+"""Reasons screen: what drives the score, plus a what-if tool for testing loan amounts."""
 from html import escape
 
 import streamlit as st

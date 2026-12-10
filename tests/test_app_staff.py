@@ -1,9 +1,4 @@
-"""Lender and admin: roles and permissions, decisions, admin actions (app/staff_service.py), and their screens.
-
-The service tests run on SQLite and, with DATABASE_URL pointing at PostgreSQL, on PostgreSQL too (marked `postgres`).
-The screens are tested on SQLite through AppTest. Applications are stored through service._insert_application with a
-hand-made snapshot of the same shape as service.snapshot(), so no model is needed.
-"""
+"""Tests for the lender and admin logic (app/staff_service.py) and their screens."""
 import logging
 from html import escape
 import re
@@ -59,7 +54,6 @@ def audit_rows(conn, action):
     return db.all_rows(conn, select(audit_log).where(audit_log.c.action == action).order_by(audit_log.c.id))
 
 
-# ================================================================ service (SQLite, and PostgreSQL when available)
 @pytest.fixture(params=H.BACKENDS)
 def env(request, tmp_path):
     with H.database(request.param, tmp_path) as engine:
@@ -303,7 +297,6 @@ def test_a_rejected_upload_writes_an_audit_row_with_a_fixed_reason_only(env):
     assert described == "Upload rejected: not an Excel, CSV or PDF file"
 
 
-# ================================================================ screens (SQLite, AppTest)
 @pytest.fixture
 def penv(tmp_path, monkeypatch):
     monkeypatch.setenv("APP_MODEL_PATH", str(tmp_path / "missing" / "logistic.joblib"))   # nothing to warm up

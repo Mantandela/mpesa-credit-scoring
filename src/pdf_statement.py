@@ -1,31 +1,4 @@
-"""Read an M-Pesa statement (xlsx or csv; PDF only with a text layer) into the transactions schema used by src/clean.py.
-
-    read_pdf_statement(path, password=None) -> DataFrame
-    read_statement(path, password=None)     -> DataFrame   (dispatches on .pdf / .xlsx / .xls / .csv)
-
-SUPPORTED INPUTS: Excel (.xlsx/.xls) and CSV statements. PDF only when it has a text layer. Real M-Pesa PDF statements
-are scanned images with no text layer (checked on two statements), so read_pdf_statement CANNOT read them; it raises
-NoTextLayerError, whose message asks the user for the Excel or CSV version. Reading images needs OCR, which is out of
-scope (future work). The PDF reader is validated only on generated text PDFs (tests/test_pdf_statement.py).
-
-Output columns, oldest first: the columns clean.read_real_statement returns (receipt_no, completion_time, details,
-transaction_status, paid_in, withdrawn, balance, vendor_id="REAL_STATEMENT") plus counterparty_id, which
-features.build_row needs and read_real_statement does not provide. Warnings (counts only) are in df.attrs["warnings"].
-
-Assumed PDF layout for a text PDF (modelled on the Safaricom "M-PESA STATEMENT", not checked against an original with
-a text layer): page 1 starts with customer details and a summary table, then a
-"DETAILED STATEMENT" table with the columns Receipt No. | Completion Time | Details | Transaction Status | Paid In |
-Withdrawn | Balance. Rows are newest first, details may wrap onto following lines (top-aligned cells), the column
-header may repeat on every page, and each page may carry a header and a footer ("Page 1 of 9", disclaimer).
-The reader works from word positions (pdfplumber), not from ruled lines, so it also reads statements without a grid.
-
-A PDF without a text layer (scanned, or re-printed with "Microsoft Print to PDF", which turns text into shapes) cannot be
-read without OCR. The reader raises NoTextLayerError for those and asks for the Excel or CSV version of the statement.
-
-Privacy: nothing in this module prints or logs statement content. Digit runs of 9 or more characters (phone, ID and
-account numbers, including partly starred ones such as 0722***123) are replaced by "*********" in details, and
-counterparty_id is a short hash of the counterparty text (taken before masking, so two numbers stay distinct).
-"""
+"""Read an M-Pesa statement (xlsx, xls, csv, or a PDF with a text layer) into the transactions schema."""
 import hashlib
 import re
 import sys
@@ -64,7 +37,6 @@ class NoTextLayerError(StatementError):
     pass
 
 
-# ------------------------------------------------------------------ privacy helpers
 def mask_numbers(text: str) -> str:
     """Replace runs of 9+ digit/star characters (spaces inside allowed) that contain a digit by '*********'."""
     def sub(m):
@@ -88,14 +60,11 @@ def counterparty_hash(text: str) -> str:
     return "CP_" + hashlib.sha256(f"{_HASH_SALT}|{t}".encode("utf-8")).hexdigest()[:10]
 
 
-# ------------------------------------------------------------------ shared finishing and validation
 def order_same_second_rows(df: pd.DataFrame) -> tuple:
     """Reorder rows that share a completion time so the running balance follows on, where it can.
 
-    A statement lists a Fuliza draw, a payment and its charge with the same second, and their order inside that second
-    is not the order they happened in (on the author's statement, reordering only inside same-second groups removed 775
-    of 804 balance breaks). Rows are only permuted inside a group of equal times, greedily: from the balance before the
-    group, take the first remaining row that continues the chain, else keep file order. A group that already
+    Statements list same-second rows (e.g. a Fuliza draw, a payment and its charge) out of order. Rows are
+    permuted only inside a group of equal times, greedily following the balance chain; a group that already
     reconciles keeps its order. Expects oldest-first input. Returns (frame, number of groups changed)."""
     t = df.completion_time.to_numpy()
     if len(df) < 2 or not (t[1:] == t[:-1]).any():
@@ -160,7 +129,6 @@ def _finish(df: pd.DataFrame, warnings: list) -> pd.DataFrame:
     return df
 
 
-# ------------------------------------------------------------------ PDF
 def _open_pdf(path: Path, password):
     import pdfplumber
     from pypdf import PdfReader
@@ -292,8 +260,7 @@ TEXT_CHECK_PAGES = 1                       # page 1 of a statement always carrie
 
 
 def _has_text(pdf) -> bool:
-    """True when one of the first pages has characters. Only a few pages are checked: a re-printed statement draws every
-    letter as a vector shape, and parsing all of them on a long statement takes minutes."""
+    """True when one of the first pages has text; only a few are checked because parsing vector-drawn text is slow."""
     for page in pdf.pages[:TEXT_CHECK_PAGES]:
         if page.chars:
             return True
@@ -342,7 +309,6 @@ def read_pdf_statement(path, password=None) -> pd.DataFrame:
     return _finish(df, warnings)
 
 
-# ------------------------------------------------------------------ dispatcher
 def read_statement(path, password=None) -> pd.DataFrame:
     """Read a statement by extension: .pdf (read_pdf_statement), .xlsx/.xls/.csv (clean.read_real_statement)."""
     path = Path(path)

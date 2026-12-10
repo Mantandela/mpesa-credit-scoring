@@ -1,20 +1,4 @@
-"""Check the generated supplier and bill behaviour against the persona table (docs/personas.md).
-
-The check reads only the statements, the vendors' personas and the features. It never reads an outcome (defaulted,
-scorecard_p, repayment_status): the generator is judged against the written persona table, not against model results.
-
-    python src/persona_check.py                     full data: data/synthetic, data/interim, data/processed
-    python src/persona_check.py --generate 200      a fresh in-memory run of the generator (200 vendors, seed 42)
-
-Persona table rows checked (personas.md, amounts per 90 days before an application unless noted):
-    Supplier payments (buy goods): stable "regular, weekly"; growing "regular, growing"; seasonal "follow the season";
-                                   new "small and irregular"; struggling "rare, shrinking"
-    Bill payments (rent, electricity): stable "regular, on time"; growing "regular"; seasonal "irregular in off-peak";
-                                   new "few or none"; struggling "often missed or late"
-    Description, growing: "restocks with Fuliza"; Fuliza use, struggling: "frequent"
-tests/test_personas.py runs the same rules on a small generated sample, so the table and the generator cannot drift
-apart again without a failing test.
-"""
+"""Check the generator's supplier and bill behaviour against the persona table in docs/personas.md."""
 import argparse
 import datetime as dt
 import json
@@ -34,7 +18,6 @@ PERSONA_ORDER = ["stable", "growing", "seasonal", "new", "struggling"]
 TX_COLUMNS = ["vendor_id", "completion_time", "txn_type", "is_failed", "fuliza_funded", "paid_in", "withdrawn"]
 
 
-# ------------------------------------------------------------------ data
 def generate(n_vendors: int, seed: int = C.SEED, max_months: int = 0):
     """An in-memory run of the generator: (vendors, applications, cleaned transactions, features)."""
     rng = np.random.default_rng(seed)
@@ -80,7 +63,6 @@ def load_full(synthetic="data/synthetic", interim="data/interim", processed="dat
     return ve, ap, tx, feat
 
 
-# ------------------------------------------------------------------ measures
 def measures(ve: pd.DataFrame, ap: pd.DataFrame, tx: pd.DataFrame, feat: pd.DataFrame) -> dict:
     """Per persona: supplier and bill measures (medians unless named otherwise). No outcome is read."""
     tx = tx[~tx.is_failed].copy()
@@ -181,7 +163,6 @@ def measures(ve: pd.DataFrame, ap: pd.DataFrame, tx: pd.DataFrame, feat: pd.Data
     return out
 
 
-# ------------------------------------------------------------------ the persona table as rules
 def rules(m: dict) -> list:
     """(persona table cell, rule, holds?) for every supplier, bill and Fuliza-restock cell."""
     s, g, se, n, st = (m[p] for p in PERSONA_ORDER)

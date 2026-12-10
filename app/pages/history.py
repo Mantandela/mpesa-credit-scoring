@@ -1,9 +1,4 @@
-"""History: "My applications" and "Score checks". Never shows a file name (none is stored).
-
-One render: each list is drawn as a table (shown from 900px; a wide table scrolls inside its card) and as expandable
-rows (shown below 900px). Both are plain HTML from the same rows, so the page state is not involved. Statuses and risk
-levels are pills; the lender's note is shown for every status that has one. Approved loans also show the repayment
-status the lender recorded (a pill) and the due date; the vendor can see it but never change it."""
+"""History screen: the vendor's applications and score checks."""
 from html import escape
 
 import streamlit as st
@@ -11,7 +6,7 @@ import streamlit as st
 from app import components as ui, service
 from app.pages import checks_and_result
 
-CHECK_REF_OFFSET = 100              # display reference of a saved check: "C-" + (check id + 100), like "A-" for applications
+CHECK_REF_OFFSET = 100  # checks are shown as "C-<id + offset>", like application references
 
 
 def check_ref(check: dict) -> str:
@@ -71,7 +66,7 @@ def _apps_card(apps: list) -> None:
         def request(a):
             return f"{ui.money(a['request']['amount'])} · {a['request']['term_days']:.0f} days"
 
-        def note(a):                                   # pending, approved or declined: shown whenever there is one
+        def note(a):
             return a["lender_note"] or ""
 
         def repayment(a):
@@ -96,7 +91,7 @@ def _apps_card(apps: list) -> None:
 
 
 def render(conn, user) -> None:
-    checks, _ = checks_and_result(conn, user, limit=None)          # the one checks query, all checks
+    checks, _ = checks_and_result(conn, user, limit=None)
     apps = service.list_applications(conn, user["id"])
     n_c, n_a = len(checks), len(apps)
     ui.page_header(user, "History", f"{n_c} check{'s' * (n_c != 1)} · {n_a} application{'s' * (n_a != 1)}")

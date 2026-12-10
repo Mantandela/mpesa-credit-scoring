@@ -124,12 +124,10 @@ _RECEIPT_LIKE = r"^(?=.*[A-Z])[A-Z0-9]{8,12}$"           # some real receipts ar
 
 
 def skipped_row_report(text: pd.DataFrame, keep: pd.Series, bad_amount: pd.Series) -> list:
-    """Account for every row read_real_statement does not return (counts only, never content).
+    """Count every row read_real_statement drops (counts only, never content).
 
-    Repeated column headers, blank rows and text-only rows (page footers, disclaimers) are expected and reported as
-    information. A row that looks like a transaction (receipt-like number, or a time or balance cell) but whose time or
-    balance could not be parsed is reported as 'unparsed_rows' and also raised as a UserWarning, so it is never lost
-    silently. Amount cells that are not numbers (read as 0) are reported as 'unparsed_amounts'."""
+    Transaction-like rows that could not be parsed are also raised as a UserWarning so they are never lost
+    silently."""
     import warnings as _w
     blank = (text == "").all(axis=1)
     header = text["receipt_no"].str.lower().str.startswith("receipt")

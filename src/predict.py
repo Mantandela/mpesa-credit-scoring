@@ -1,28 +1,4 @@
-"""Score one M-Pesa statement: probability of default, 300-850 score, risk tier, seven pillar ratings and the top reasons.
-
-    score_statement(statement, requested_amount=None, requested_term_days=None, application_date=None,
-                    model_path="models/logistic.joblib", reference_path="models/reference.json", password=None) -> dict
-
-    score_uploaded_file(file_bytes_or_path, filename, requested_amount=None, requested_term_days=None, password=None)
-
-`statement` is a raw transactions DataFrame (generator schema, or the table from pdf_statement.read_statement) or a
-path to an .xlsx/.xls/.csv statement (or a PDF with a text layer; real M-Pesa PDFs are scanned images and cannot be
-read). The pipeline is the training pipeline for one application:
-clean.clean -> transactions before application_date -> features.build_row -> logistic model -> scoring.pd_to_score.
-
-The score, pillar ratings and reasons are worked out at the MEDIAN request from reference.json, whatever amount and
-term the caller passes: the trained model's coefficients on the request fields are not monotone, so scoring the
-caller's request could show a larger loan as less risky. The requested amount and term feed only the separate
-`affordability` block (ratios to income and a comfortable / stretched / heavy band, monotone by construction), as
-typed: no clipping, only amounts and terms <= 0 are rejected.
-
-Needs models/logistic.joblib (src/train_models.py) and models/reference.json + models/shap_background.parquet
-(src/build_reference.py). All outcomes the model learned from are SIMULATED; see docs/scoring_function.md.
-
-Nothing here prints or logs transaction details, names or phone numbers. The CLI prints only the result JSON.
-
-CLI (repo root):  python src/predict.py <statement file> --amount 5000 --term 14 [--date 2026-03-15] [--ask-password]
-"""
+"""Score one M-Pesa statement: default probability, 300-850 score, risk tier, pillar ratings and top reasons."""
 import argparse
 import gc
 import json
@@ -141,9 +117,8 @@ def _prepare(statement, password) -> tuple:
 
 
 def _request(name, value, rng, outside: dict) -> float:
-    """The request exactly as typed (the training median when not given). No clipping: the model never sees it, it
-    feeds only the affordability block. Must be a positive number; a value outside the 1st-99th percentile of the
-    simulated requests is recorded in `outside` for an information warning."""
+    """The request as typed (the training median if not given), unclipped because it feeds only the
+    affordability block. Must be positive; values outside the 1st-99th percentile are recorded in `outside`."""
     if value is None:
         return float(rng["median"])
     try:
@@ -175,7 +150,6 @@ def _num(v):
     return None if math.isnan(v) else v
 
 
-# ------------------------------------------------------------------ low-level steps (also used by the tests)
 def _used_transactions(statement, application_date=None, password=None) -> tuple:
     """Cleaned transactions before the application date: (used, cut, rows_after_date_ignored, warnings)."""
     tx, warnings = _prepare(statement, password)
@@ -203,8 +177,8 @@ def _probability(features_row: pd.DataFrame, model) -> float:
 
 
 def _affordability(row: dict, amount: float, term: float, ref: dict) -> dict:
-    """Affordability of the request the caller gave, from the vendor's income (the same ratios as features.build_row).
-    The band uses fixed cutoffs on amount_to_avg_monthly_income_90, so a larger amount never gives a better band."""
+    """Affordability of the caller's request from the vendor's income. The band cutoffs are fixed, so a larger
+    amount never gets a better band."""
     bands = ref.get("affordability_bands")
     if bands is None:
         raise ValueError("models/reference.json has no affordability_bands. Rerun python src/build_reference.py.")
@@ -221,7 +195,6 @@ def _affordability(row: dict, amount: float, term: float, ref: dict) -> dict:
             "note": BAND_NOTES[band]}
 
 
-# ------------------------------------------------------------------ scoring
 def score_statement(statement, requested_amount=None, requested_term_days=None, application_date=None,
                     model_path="models/logistic.joblib", reference_path="models/reference.json", password=None) -> dict:
     bundle, ref, explainer, names = _models(model_path, reference_path)
@@ -293,7 +266,6 @@ def score_statement(statement, requested_amount=None, requested_term_days=None, 
     }
 
 
-# ------------------------------------------------------------------ uploads
 def _delete(path: Path) -> None:
     """Delete a temporary upload. On Windows a reader can hold the file until garbage collection, so retry once."""
     try:
@@ -308,12 +280,8 @@ def score_uploaded_file(file_bytes_or_path, filename, requested_amount=None, req
                         reference_path="models/reference.json") -> dict:
     """Score an uploaded statement and return the score_statement result.
 
-    file_bytes_or_path: the file's bytes, a binary file object (e.g. a web upload), or a path. `filename` gives the type
-    (.xlsx, .xls, .csv or a PDF with a text layer); only its extension is used. The content is read into memory and
-    written to ONE temporary file (random name, in the system temp folder) because the readers work from a path; that
-    file is deleted in a `finally`, after success and after any error. The upload is never written anywhere else,
-    logged or cached, and the result holds no statement content (no details, names, phone numbers or counterparties).
-    """
+    `file_bytes_or_path` is bytes, a binary file object or a path; only the extension of `filename` is used. The
+    content goes to one temporary file (the readers need a path), which is always deleted in a `finally`."""
     ext = Path(str(filename)).suffix.lower()
     if ext not in UPLOAD_TYPES:
         raise StatementError("Unsupported file type. Upload the Excel (.xlsx) or CSV version of your M-Pesa statement.")

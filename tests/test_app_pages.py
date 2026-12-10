@@ -1,8 +1,4 @@
-"""Web app screens (app/main.py and app/pages/) through streamlit.testing.v1.AppTest.
-
-AppTest cannot drive the file uploader, so the end-to-end test scores the synthetic statement through the service
-(exactly what the Score screen calls) and continues in the app from the Result screen.
-"""
+"""Tests for the web app screens through Streamlit's AppTest."""
 import json
 import logging
 import re
@@ -59,8 +55,7 @@ DATA_URI = re.compile(r"data:image/[a-z+]+;base64,[A-Za-z0-9+/=]+")     # the em
 
 
 def _text(at) -> str:
-    """Everything the screen shows as text: markdown, button, widget and expander labels (embedded image data
-    removed, so a word search never matches inside the logo's base64)."""
+    """Everything the screen shows as text, with embedded image data removed."""
     parts = [m.value for m in at.markdown if "<style>" not in m.value]
     parts += [b.label for b in at.button] + [e.label for e in at.expander]
     parts += [w.label for w in (*at.text_input, *at.number_input, *at.slider, *at.checkbox, *at.toggle, *at.radio)]
@@ -77,7 +72,6 @@ def _sign_in(at, email, password):
     return at.button(key="signin_submit").click().run()
 
 
-# ---------------------------------------------------------------- sign in and roles
 def _flow(at) -> list:
     """The screen in display order as (type, key) for inputs and buttons and ("markdown", html) for markdown."""
     out = []
@@ -303,8 +297,7 @@ def _score_html(result) -> str:
 
 
 def _add_checks(env, user, base, scores):
-    """Saved checks with the given scores, one day apart, oldest first (copies of `base` with the PD and tier of each
-    score). Faster than scoring a statement once per check."""
+    """Saved checks with the given scores, one day apart, oldest first (faster than scoring a statement per check)."""
     t0 = datetime(2026, 11, 1, 7, 0, tzinfo=timezone.utc)
     el = base["eligibility"]
     with db.transaction(env["conn"]):
@@ -457,7 +450,6 @@ def test_signed_out_users_only_see_sign_in(env):
     assert at.session_state["page"] == "signin" and "Welcome back" in _text(at)
 
 
-# ---------------------------------------------------------------- the vendor journey
 def test_vendor_journey(env):
     # sign up through the screen
     at = _app(page="signup")
@@ -673,7 +665,6 @@ def test_apply_with_a_very_high_check_is_not_eligible_and_cannot_send(env):
     assert at.slider(key="loan_amount").value == int(service.median_request()[0])
 
 
-# ---------------------------------------------------------------- errors
 SECRET = "cell JANE WANJIKU 0722987654 SELECT * FROM score_checks"
 
 
@@ -725,7 +716,6 @@ def test_an_out_of_date_schema_shows_a_card_and_one_log_line(env, caplog):
                      "score_checks.comfortable_amount"]                              # once, at start-up
 
 
-# ---------------------------------------------------------------- design rules
 def test_pill_has_black_text_and_the_meaning_in_its_background():
     expected = {"Pending": "moderate", "Approved": "good", "Declined": "bad", "Raises risk": "bad", "Lowers risk": "good",
                 "Low risk": "good", "Moderate risk": "moderate", "High risk": "high", "Very high risk": "bad",
@@ -772,7 +762,6 @@ def test_no_emoji_anywhere(env, models):
         assert "style=" not in m.group(0)
 
 
-# ---------------------------------------------------------------- responsive pages, score chart, History
 STATES = ("none", "one", "several")
 
 

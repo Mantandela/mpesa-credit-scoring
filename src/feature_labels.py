@@ -1,15 +1,4 @@
-"""Plain-English labels for every model feature, and the sentences shown as reasons for a score.
-
-Convention: the standard look-back is 90 days, so 90-day features carry no window in their label; 30- and 60-day
-versions say "(last 30 days)" or "(last 60 days)". The dashboard should say once that figures cover the last 90 days.
-
-    reason_sentence("near_zero_day_share_90", 0.42, 0.31, reference_median=0.12)
-    -> "Raises your risk: days with almost no money left in your wallet (high: 31% of days)"
-
-select_reasons picks the reasons shown for a score: missing data is neutral and never a reason, one reason per family
-(FEATURE_FAMILIES: the 30/60/90-day versions of a measure and its missing flag), and one reason per measure group
-(MEASURE_GROUPS), so reasons never contradict each other or repeat a theme.
-"""
+"""Plain-English labels for model features and the reason sentences shown for a score."""
 import math
 
 MISSING_FLAG_SUFFIX = " (missing flag)"
@@ -160,8 +149,8 @@ def no_data_sentence(text: str) -> str:
 
 
 def reason_sentence(name: str, shap_value: float, value, reference_median=None) -> str:
-    """'Raises your risk: <label> (<level>: <value>)' or 'Lowers your risk: ...'. Missing flags and features without
-    data get a neutral sentence instead ("No data in this statement on: ..."): missing data is never a reason."""
+    """'Raises your risk: <label> (<level>: <value>)' or 'Lowers your risk: ...'; a neutral
+    sentence when the statement has no data."""
     lv = level(name, value, reference_median)
     if is_missing_flag(name):
         base = FEATURE_LABELS[base_feature(name)]
@@ -185,16 +174,9 @@ def _is_missing(v) -> bool:
 def select_reasons(shap_values: dict, values: dict, medians: dict | None = None, n: int = 5) -> tuple:
     """Pick the reasons shown for a score. Returns (reasons, data_notes).
 
-    shap_values: {feature or missing-flag name: SHAP value}; values: {name: value} (a missing flag's value is 1.0 when
-    the feature is missing). Rules:
-    1. Missing flags and features without data are neutral. They never count as reasons; a family that has no data at
-       all gets a neutral note in data_notes instead ("No data in this statement on: ...").
-    2. One reason per family (30/60/90-day versions and the missing flag): the member with the largest |SHAP|.
-    3. One reason per measure group, the larger |SHAP|. Two reasons from one group that point in opposite directions
-       would contradict each other; two in the same direction would repeat one theme.
-    4. The loan request family is never a reason; a zero SHAP value has no direction and is skipped.
-    Reasons come in order of |SHAP|, largest first; ties keep the order of shap_values (deterministic).
-    """
+    Features without data are never reasons (their family gets a neutral note instead). Each family and each
+    measure group gives at most one reason, the one with the largest |SHAP|. The loan request family and zero
+    SHAP values are skipped. Reasons are ordered by |SHAP|, largest first."""
     medians = medians or {}
     best, no_data = {}, {}
     for name, s in shap_values.items():
@@ -212,7 +194,7 @@ def select_reasons(shap_values: dict, values: dict, medians: dict | None = None,
     for fam, (name, s) in sorted(best.items(), key=lambda kv: -abs(kv[1][1])):
         g = _GROUP_OF.get(fam)
         if g and any(_GROUP_OF.get(r["family"]) == g for r in reasons):
-            continue                          # one reason per measure group: no contradiction, no repeated theme
+            continue
         v = values.get(name)
         reasons.append({"feature": name, "family": fam, "label": label(name), "value": float(v),
                         "direction": "raises risk" if s > 0 else "lowers risk", "shap_value": float(s),

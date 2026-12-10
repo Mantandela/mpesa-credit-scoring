@@ -1,4 +1,4 @@
-"""Unit test for the vendor-level split (src/train_models.py). Run from the repo root:  python -m pytest tests"""
+"""Unit test for the vendor-level split (src/train_models.py)."""
 import os
 import sys
 

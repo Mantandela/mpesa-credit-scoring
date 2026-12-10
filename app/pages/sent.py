@@ -1,4 +1,4 @@
-"""Application sent: the lender, the reference, the status and the score check it was sent with."""
+"""Application sent screen: the lender, reference, status and the score check used."""
 from html import escape
 
 import streamlit as st

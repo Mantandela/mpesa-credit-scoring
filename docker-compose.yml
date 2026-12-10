@@ -1,7 +1,4 @@
-# Optional local PostgreSQL for the web app (the default is SQLite; see docs/database.md).
-# Credentials come from .env (copy .env.example to .env and choose a password); .env is gitignored.
-#   docker compose up -d
-#   DATABASE_URL=postgresql+psycopg://<user>:<password>@127.0.0.1:5432/<db>
+# Optional local PostgreSQL for the web app; credentials come from .env (see .env.example).
 services:
   postgres:
     image: postgres:16

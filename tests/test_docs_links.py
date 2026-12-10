@@ -1,13 +1,4 @@
-"""The documentation stays navigable and safe: README.md and docs/*.md.
-
-- every relative markdown link points to a file that exists, and an #anchor matches a real heading of the target
-  (GitHub-style slug: lowercase, spaces to hyphens, punctuation removed; repeated headings get -1, -2, ...);
-- external links (http, https, mailto) are ignored;
-- no Windows absolute path (like C:\\Users) and no database URL with a real-looking password appear in any doc.
-  Placeholders are allowed: an upper-case word (PASSWORD), <angle brackets> or ${VARIABLE}.
-
-docs/statement_summary.md is skipped: it is generated from the author's own statement, git-ignored and never shared.
-"""
+"""Checks that links in README.md and docs/*.md resolve and that no local paths or credentials leak."""
 import re
 from pathlib import Path
 
@@ -26,8 +17,7 @@ PLACEHOLDER = re.compile(r"^(<[^>]+>|[A-Z][A-Z0-9_]*|\$\{?[A-Z][A-Z0-9_]*\}?|\*+
 
 
 def slug(heading: str) -> str:
-    """GitHub's anchor for a heading: drop markdown emphasis and code marks, lowercase, keep letters, digits, spaces,
-    hyphens and underscores, then spaces to hyphens."""
+    """GitHub's anchor for a heading."""
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading)            # a link inside a heading keeps its text
     text = text.replace("`", "").replace("*", "").strip().lower()
     text = re.sub(r"[^\w\- ]", "", text)

@@ -1,14 +1,4 @@
-"""Sign up as a vendor or a lender. A form, so Enter submits.
-
-The account type comes ONLY from the "Sign up as" selector (two buttons, Vendor by default), and the value is checked
-against SIGNUP_TYPES before anything is created: a vendor goes through service.register_vendor, a lender through
-service.register_lender (with the organisation name). Neither takes a role parameter, nothing here reads a role from
-the URL or from other session keys, and an admin account can never be created from this page (admins are added by an
-admin, or by scripts/create_demo_users.py).
-
-A validation message is shown under the field it is about (FIELD_FOR, matched on the message text from app/auth.py
-and app/service.py); any other message is shown under the button.
-"""
+"""Sign-up screen for vendors and lenders; admin accounts cannot be created here."""
 import streamlit as st
 
 from app import auth, components as ui, service

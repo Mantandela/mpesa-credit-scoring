@@ -1,4 +1,4 @@
-"""Unit tests for the PD to score conversion (src/scoring.py). Run from the repo root:  python -m pytest tests"""
+"""Unit tests for the PD to score conversion (src/scoring.py)."""
 import os
 import sys
 

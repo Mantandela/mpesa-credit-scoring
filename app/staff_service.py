@@ -1,26 +1,4 @@
-"""Lender and admin logic, free of any UI code (the vendor logic is in app/service.py).
-
-Every function takes the database connection and the SIGNED-IN user, and checks that user's role first
-(auth.require_role), so a page or a call from another role gets auth.AccessDenied and nothing else, whatever the UI
-shows or hides.
-
-Lenders. A lender account IS the organisation: applications.lender_id is the id of the lender user, and users.org_name
-holds the organisation's name (the vendor's Apply screen lists one row per active lender account). A lender reads and
-decides only rows WHERE applications.lender_id = their own id; anything else is "not available", never "someone
-else's". A lender sees the application snapshot the vendor shared (score summary, request, eligibility) and the vendor's
-name, never the statement or the vendor's other checks. Lenders only approve or decline; the decision is final.
-
-Admins. An admin sees counts, accounts (email, role, organisation of lenders, status) and the audit log as plain
-language. An admin never reads notes or vendor names on screen, and cannot decide applications or record repayments.
-The one exception is the outcomes export (export_outcomes): for future retraining it holds the snapshot score, PD,
-tier and request of loans with a recorded final outcome, and nothing that identifies a person.
-
-Repayments. A lender records what happened to a loan THEY approved: repaid on time, repaid late or defaulted (see
-docs/repayment_outcomes.md). The outcome is final: only repaying -> a final status is allowed, and a default can be
-recorded only after the due date. Every change writes an audit row; a refused attempt writes one generic audit line.
-
-Audit rows hold actions, ids and references only (never notes, amounts, names or emails).
-"""
+"""Lender and admin logic, free of UI code; every function checks the signed-in user's role first."""
 import csv
 import io
 import json
@@ -47,7 +25,6 @@ class DecisionError(ValueError):
     """The decision could not be recorded (the message is fixed text, safe to show)."""
 
 
-# ------------------------------------------------------------------ lender
 def _snapshot_row(r: dict) -> dict:
     snap = json.loads(r["snapshot_json"])
     rep_ = service.repayment_view(r["status"], r["decided_at"], snap["request"]["term_days"], r["repay_status"],
@@ -69,8 +46,7 @@ def _lender_select():
 
 
 def lender_applications(conn, user) -> list:
-    """The applications addressed to this lender, newest first (ONE query). Each row holds the shared snapshot and the
-    vendor's name only."""
+    """Applications addressed to this lender, newest first, with the shared snapshot and vendor name only."""
     auth.require_role(user, "lender")
     a = applications
     rows = db.all_rows(conn, _lender_select().where(a.c.lender_id == user["id"])
@@ -94,9 +70,8 @@ def lender_application(conn, user, app_id) -> dict:
 
 
 def decide_application(conn, user, app_id, decision: str, note: str | None = None, now=None) -> dict:
-    """Approve or decline: ONE conditional UPDATE (only while the application is pending and addressed to this lender)
-    and its audit row, in one transaction. A double click or a second tab finds the row already decided and is
-    refused with DecisionError; nothing changes. Returns the decided application."""
+    """Approve or decline a pending application in one conditional UPDATE with its audit
+    row. A second click or tab finds it already decided and gets DecisionError."""
     auth.require_role(user, "lender")
     if decision not in ("approved", "declined"):
         raise ValueError("decision must be 'approved' or 'declined'")
@@ -116,7 +91,6 @@ def decide_application(conn, user, app_id, decision: str, note: str | None = Non
     return lender_application(conn, user, current["id"])
 
 
-# ------------------------------------------------------------------ lender: repayments
 REPAY_REFUSED = "This outcome cannot be recorded."
 ALREADY_RECORDED = "The outcome of this loan is already recorded. It cannot be changed."
 NOT_APPROVED = "Only approved loans have a repayment to record."
@@ -139,15 +113,11 @@ def repayment_counts(apps: list) -> dict:
 
 
 def record_repayment(conn, user, app_id, status: str, note: str | None = None, now=None) -> dict:
-    """Record the final outcome of a loan THIS lender approved: repaid on time, repaid late or defaulted.
+    """Record the final outcome of a loan this lender approved.
 
-    Allowed only from "repaying" (no row yet, or a row still "repaying"), so a final outcome, defaulted included, can
-    never change. Repaid on time or late: on or after the approval. Defaulted: only after the due date. One
-    transaction: the row (inserted, or updated only WHERE status = 'repaying') and its audit row (actor, reference,
-    old -> new status; never the note). Two lenders or tabs recording at once: the unique application_id makes the
-    second one fail and it is refused. Any refusal raises (RepaymentError, or AccessDenied for the wrong role or
-    organisation) and writes ONE generic audit line ("repayment_refused", the actor only). `now` (seconds since the
-    epoch) controls the clock in tests; otherwise service.CLOCK."""
+    Only a "repaying" loan can change, and defaulted is allowed only after the due date. The row and its audit
+    entry are written in one transaction; a refusal raises RepaymentError or AccessDenied and writes one generic
+    audit line."""
     try:
         auth.require_role(user, "lender")
         if status not in service.TERMINAL_STATUSES:
@@ -190,15 +160,13 @@ def record_repayment(conn, user, app_id, status: str, note: str | None = None, n
     return lender_application(conn, user, a["id"])
 
 
-# ------------------------------------------------------------------ admin: overview
 TIER_ORDER = ("Low risk", "Moderate risk", "High risk", "Very high risk")
 MODEL_NAMES = {"logistic": "Logistic regression", "random_forest": "Random forest", "xgboost": "XGBoost"}
 
 
 def admin_overview(conn, user, now=None) -> dict:
-    """Counts the app records (two queries): score checks run and uploads rejected in the last 7 days (audit rows, so
-    checks with saving switched off count too), applications sent and decided (all time), and the share of saved checks
-    per risk tier over the last 30 days (the stored tier of each check)."""
+    """Counts for the admin overview: checks and rejected uploads (7 days), applications, and
+    the risk-tier mix of saved checks (30 days)."""
     auth.require_role(user, "admin")
     t = db.utcnow(now)
 
@@ -230,15 +198,13 @@ def admin_overview(conn, user, now=None) -> dict:
             "model": MODEL_NAMES.get(stem, stem.replace("_", " ").capitalize()), "model_stem": stem}
 
 
-# ------------------------------------------------------------------ admin: outcomes export
 EXPORT_COLUMNS = ("application_id", "score_check_id", "snapshot_score", "snapshot_pd", "risk_tier", "requested_amount",
                   "repay_within_days", "final_status", "recorded_date")
 
 
 def export_outcomes(conn, user, now=None) -> tuple:
-    """CSV of the loans with a FINAL recorded outcome (repaid on time, repaid late, defaulted), for future retraining:
-    exactly EXPORT_COLUMNS. Never names, emails, notes, statements or file data. Writes an audit row (the admin, the
-    row count). Returns (csv text, number of rows). Admins only."""
+    """CSV (EXPORT_COLUMNS) of loans with a final outcome, for retraining; no personal data.
+    Writes an audit row and returns (csv text, row count)."""
     auth.require_role(user, "admin")
     a, r = applications, repayments
     rows = db.all_rows(conn, select(a.c.id, a.c.check_id, a.c.snapshot_json, r.c.status, r.c.recorded_at)
@@ -257,7 +223,6 @@ def export_outcomes(conn, user, now=None) -> tuple:
     return buf.getvalue(), len(rows)
 
 
-# ------------------------------------------------------------------ admin: users
 def _status(row: dict, now) -> tuple:
     """("active" | "locked" | "disabled", minutes left of a lock)."""
     if not row["is_active"]:
@@ -284,14 +249,13 @@ def list_users(conn, user, now=None) -> list:
 
 
 def generate_password() -> str:
-    """A strong one-time password, as in scripts/create_demo_users.py (shown once, only its scrypt hash is stored)."""
+    """A strong one-time password; only its hash is stored."""
     return secrets.token_urlsafe(PASSWORD_BYTES)
 
 
 def create_staff_user(conn, user, email, role, org_name=None, now=None) -> tuple:
-    """Add a lender or an admin. Returns (new user, one-time password). The password is returned to the caller to show
-    ONCE; it is never stored in plain text, logged or put in the audit row. Vendors register themselves.
-    One lender account per organisation (applications are addressed to the account)."""
+    """Add a lender or admin and return (new user, one-time password). The password is
+    never stored in plain text or logged."""
     auth.require_role(user, "admin")
     if role not in STAFF_ROLES:
         raise service.UserError("Choose lender or admin. Vendors create their own accounts.")
@@ -306,7 +270,7 @@ def create_staff_user(conn, user, email, role, org_name=None, now=None) -> tuple
     else:
         org, name = None, "Platform admin"
     password = generate_password()
-    with db.transaction(conn):                                  # the account and its audit row, together
+    with db.transaction(conn):
         uid = auth.create_user(conn, email, name, password, role, org_name=org, now=now)
         db.audit(conn, "user_created", actor_id=user["id"], target=f"user:{uid}", detail=role, now=now)
     return auth.get_user(conn, uid), password
@@ -340,7 +304,6 @@ def unlock_user(conn, user, user_id, now=None) -> None:
         db.audit(conn, "user_unlocked", actor_id=user["id"], target=f"user:{target['id']}", now=now)
 
 
-# ------------------------------------------------------------------ admin: audit log
 REFUSALS = {"not_eligible": "not eligible", "no_income_data": "not enough income data",
             "above_limit": "above the estimated limit"}
 UPLOAD_REASONS = {"file_type": "not an Excel, CSV or PDF file", "too_large": "larger than 10 MB", "empty": "empty file",
@@ -394,8 +357,7 @@ def describe(action: str, target: str | None, detail: str | None, target_email: 
 
 
 def audit_page(conn, user, page: int = 0, per_page: int = AUDIT_PAGE_SIZE) -> dict:
-    """One page of the audit log, newest first (ONE query: the actor's and an account target's email joined in).
-    Returns {"rows": [{"id", "who", "what", "when"}], "page", "has_next"}."""
+    """One page of the audit log, newest first: {"rows": [{"id", "who", "what", "when"}], "page", "has_next"}."""
     auth.require_role(user, "admin")
     page = max(0, int(page))
     actor, tgt = aliased(users), aliased(users)

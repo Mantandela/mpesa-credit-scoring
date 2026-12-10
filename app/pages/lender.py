@@ -1,16 +1,4 @@
-"""Lender screens: Queue and Decided (one table, different default filter), Review application, Profile.
-
-Every screen reads through app/staff_service.py, which checks the lender role and the organisation (applications
-addressed to this lender account only) on the server side. A lender sees the snapshot the vendor shared and the vendor's
-name, never the statement or the vendor's other checks. Lenders only approve or decline; the decision is final.
-
-Decided also tracks repayment: approved loans show their repayment status and due date, a summary card counts them,
-and while a loan is repaying "Record" opens a dialog (outcome, optional note, then a confirm step) whose choice the page
-applies on the next full run through staff_service.record_repayment, which enforces every rule server-side.
-
-Laptop: the applications table (one row per application, the reference opens the review). Phone: small cards.
-Review: two columns on a laptop (the Decision card on the right), stacked on a phone with the Decision card last.
-"""
+"""Lender screens: application queue, decided applications with repayment tracking, review and profile."""
 from datetime import date
 from html import escape
 
@@ -18,15 +6,15 @@ import streamlit as st
 
 from app import auth, components as ui, service, staff_service as SS, theme
 
-QUEUE_FILTERS = ("pending", "all")                                   # Queue: Pending N / All N
-DECIDED_FILTERS = ("decided", "approved", "declined", "awaiting")    # ... and Awaiting outcome (approved, repaying)
+QUEUE_FILTERS = ("pending", "all")
+DECIDED_FILTERS = ("decided", "approved", "declined", "awaiting")  # "awaiting" = approved and still repaying
 FILTERS_FOR = {"lender": QUEUE_FILTERS, "lender_decided": DECIDED_FILTERS}
 FILTER_LABEL = {"pending": "Pending", "approved": "Approved", "declined": "Declined", "all": "All",
                 "decided": "All decided", "awaiting": "Awaiting outcome"}
 DEFAULT_FILTER = {"lender": "pending", "lender_decided": "decided"}
 CAP_FOR = {"lender": "Queue", "lender_decided": "Decided"}
 QCOLS = ("Vendor", "Request", "Score", "Risk", "Estimated limit", "Status")
-DCOLS = ("Vendor", "Request", "Score", "Risk", "Status", "Repayment")         # the Decided table
+DCOLS = ("Vendor", "Request", "Score", "Risk", "Status", "Repayment")
 REPAY_OPEN, REPAY_STEP, REPAY_INTENT, REPAY_RERUN = "repay_open", "repay_step", "repay_intent", "repay_rerun"
 CANNOT_CHANGE = "This cannot be changed afterwards."
 SUMMARY_ONLY = "You see this summary only. The statement is never shared. Decisions are final."
@@ -105,8 +93,7 @@ def _open(page: str, app_id: int) -> None:
 
 
 def _table(apps: list, page: str) -> None:
-    """Laptop: header and one row per application; the reference (indigo, bold) is the button that opens the review.
-    On Decided, a last column holds "Record" while a loan is repaying."""
+    """Laptop table: one row per application; the reference button opens the review."""
     decided = page == "lender_decided"
     with st.container(key="qtable"):
         head = "".join(f"<span>{escape(h)}</span>" for h in (DCOLS if decided else QCOLS))
@@ -127,7 +114,7 @@ def _table(apps: list, page: str) -> None:
 
 
 def _list(apps: list, page: str) -> None:
-    """Phone: one small card per application (reference, status, vendor, the details) with a Review button."""
+    """Phone view: one card per application with a Review button."""
     with st.container(key="qlist"):
         for a in apps:
             with st.container(key=f"qcard_{a['id']}"):
@@ -144,7 +131,6 @@ def _list(apps: list, page: str) -> None:
                               args=(a["id"],), width="stretch")
 
 
-# ------------------------------------------------------------------ repayment: dialog and summary
 def _continue(app_id: int) -> None:
     st.session_state[REPAY_STEP] = (int(app_id), st.session_state.get(f"repay_choice_{app_id}"),
                                     st.session_state.get(f"repay_note_{app_id}") or "")
@@ -170,8 +156,8 @@ def _dismiss() -> None:
 
 @st.dialog("Record repayment", width="small", on_dismiss=_dismiss)
 def record_dialog(a: dict) -> None:
-    """Choose the outcome (Defaulted only once the due date has passed) and an optional note, then confirm. A click in
-    a dialog reruns only the dialog, so Confirm asks for a full rerun, which applies the choice and closes it."""
+    """Choose an outcome (Defaulted only after the due date) and an optional note, then confirm.
+    A click in a dialog reruns only the dialog, so Confirm triggers a full rerun to apply it."""
     if st.session_state.pop(REPAY_RERUN, False):
         st.rerun()
     r = a["repayment"]
@@ -227,7 +213,7 @@ def _summary_card(apps: list, message) -> None:
 
 def render_queue(conn, user, page: str = "lender") -> None:
     message = _apply_repayment(conn, user) if page == "lender_decided" else None
-    apps = SS.lender_applications(conn, user)                       # the one query of the page
+    apps = SS.lender_applications(conn, user)
     org = user.get("org_name") or user.get("name") or ""
     ui.page_header(user, "Applications", f"{org} · {CAP_FOR[page]}")
     if page == "lender_decided":
@@ -259,10 +245,9 @@ def render_decided(conn, user) -> None:
     render_queue(conn, user, "lender_decided")
 
 
-# ------------------------------------------------------------------ review
 def _decide(app_id: int, decision: str) -> None:
-    """Button callback: only records the intent. The page applies it on the next run with that run's connection, so a
-    database error goes through the app's error card like any other."""
+    """Button callback: record the intent only, so the page applies it with the run's connection and
+    any database error reaches the app's error card."""
     st.session_state[INTENT] = (int(app_id), decision)
 
 
@@ -293,7 +278,7 @@ def _application_card(a: dict) -> None:
 
 
 def _score_card(a: dict) -> None:
-    """This application's snapshot only: the hero card WITHOUT a score history chart, no earlier checks."""
+    """The hero card for this application's snapshot, without score history."""
     ui.score_hero(a, None, label="Applicant score")
 
 
@@ -354,8 +339,7 @@ def render_review(conn, user) -> None:
         _decision_card(a, message)
 
 
-# ------------------------------------------------------------------ profile
 def render_profile(conn, user) -> None:
-    """The account details (organisation, email), change password and sign out (the same page as the admin's)."""
+    """Account details, change password and sign out."""
     from app.pages import profile
     profile.render_account(conn, user)

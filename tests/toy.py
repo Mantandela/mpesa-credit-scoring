@@ -1,9 +1,4 @@
-"""Small hand-built M-Pesa-style statements for the tests.
-
-Nothing here comes from the generator, so the tests run in seconds and do not need the data folders. The wording of
-`details` follows docs/data_dictionary.md, and the running balance is kept consistent on purpose, so a clean statement
-raises no validation flag. A test that wants a defect injects one itself.
-"""
+"""Small hand-built M-Pesa-style statements for the tests, with consistent running balances."""
 import numpy as np
 import pandas as pd
 
@@ -12,8 +7,8 @@ COLUMNS = ["vendor_id", "receipt_no", "completion_time", "details", "transaction
 
 
 def make_vendor(vendor_id="V0001", start="2026-01-01", days=120, daily_in=200.0, opening=1000.0, n_customers=6):
-    """One vendor: a till payment every day, a supplier payment and an agent withdrawal (with its fee) every 7 days,
-    a paybill every 30 days, and a Fuliza draw repaid two days later every 15 days. Returns a raw transactions frame."""
+    """One vendor: a daily till payment, weekly supplier payment and agent withdrawal, a monthly paybill, and a
+    Fuliza draw every 15 days repaid two days later. Returns a raw transactions frame."""
     events = []
 
     def add(day, minutes, details, paid_in, withdrawn, cp, true, status="Completed"):

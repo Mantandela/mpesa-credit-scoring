@@ -1,19 +1,4 @@
-"""Calibration and uncertainty checks for the deployed logistic model. EVALUATION ONLY.
-
-    python -m src.evaluate_calibration            (from the repo root; about a minute)
-
-Nothing here retrains or changes the deployed model, the features, the score formula or the tier thresholds:
-- the train/test split is train_models.split_vendors with the same seed (42), so the test vendors are the ones in
-  docs/model_report.md (checked against data/processed/predictions.parquet);
-- the test-set numbers come from the SAVED models (models/*.joblib), never a refit;
-- the only fits are temporary: out-of-fold predictions on the TRAINING vendors (same 5-fold grouped CV as
-  train_models) for a larger calibration sample, and a train-only bootstrap refit for the fuliza_late diagnostic.
-  None of them is saved over a model file.
-
-Outputs: reports/calibration/ (JSON summary, CSV tables, PNG figures at 200 dpi) and docs/calibration_report.md.
-All outcomes are SIMULATED (see docs/assumptions.md): the numbers describe how well the model recovers the synthetic
-outcome, not real-world performance.
-"""
+"""Calibration and uncertainty checks for the deployed logistic model (evaluation only, nothing is retrained)."""
 from __future__ import annotations
 
 import argparse
@@ -45,7 +30,6 @@ LABEL = {"logistic": "Logistic (deployed)", "scorecard": "Visible scorecard", "r
          "xgboost": "XGBoost"}
 
 
-# ------------------------------------------------------------------ small statistics helpers (unit tested)
 def wilson(k: int, n: int, z: float = Z95) -> tuple:
     """Wilson score interval for k successes in n trials. (nan, nan) when n is 0."""
     if n <= 0:
@@ -90,9 +74,7 @@ def _logistic_mle(X, y, offset=None, iters: int = 100):
 
 
 def calibration_intercept_slope(y, p) -> dict:
-    """Logistic regression of the outcome on logit(PD): intercept and slope (ideal 0 and 1) with 95% Wald intervals,
-    plus calibration-in-the-large (the intercept with the slope fixed at 1, ideal 0: above 0 = the model predicts
-    too little default overall, below 0 = too much)."""
+    """Calibration intercept and slope (ideal 0 and 1) with 95% Wald intervals, plus calibration-in-the-large."""
     lp = logit(p)
     X = np.column_stack([np.ones(len(lp)), lp])
     b, cov = _logistic_mle(X, y)
@@ -148,9 +130,8 @@ def expected_calibration_error(y, p, n_bins: int = 10) -> float:
 
 
 def stratified_bootstrap_auc(y, scores: dict, n_boot: int = N_BOOT, seed: int = SEED) -> dict:
-    """Paired percentile bootstrap of AUC, resampling defaults and non-defaults separately (so every resample keeps
-    the test set's numbers of each). Every model is scored on the SAME resamples. Vectorised: AUC from average ranks
-    (Mann-Whitney), which handles the ties that resampling creates. Returns {name: array of n_boot AUCs}."""
+    """Paired percentile bootstrap of AUC, resampling defaults and non-defaults separately.
+    Every model is scored on the same resamples. Returns {name: array of n_boot AUCs}."""
     y = np.asarray(y, int)
     pos, neg = np.flatnonzero(y == 1), np.flatnonzero(y == 0)
     n1, n0 = len(pos), len(neg)
@@ -168,8 +149,7 @@ def percentile_interval(values) -> list:
 
 
 def vendor_bootstrap_auc(y, p, vendors, n_boot: int = N_BOOT, seed: int = SEED) -> list:
-    """Percentile interval of AUC resampling VENDORS (all their applications together), as docs/model_report.md does.
-    Wider than the row bootstrap because applications of one vendor are not independent."""
+    """Percentile interval of AUC from resampling vendors, since one vendor's applications are not independent."""
     df = pd.DataFrame({"y": np.asarray(y, int), "p": np.asarray(p, float), "v": np.asarray(vendors)})
     groups = [g for _, g in df.groupby("v")]
     rng = np.random.default_rng(seed)
@@ -266,12 +246,9 @@ def calibration_block(y, p, p_ref: float) -> dict:
             "hosmer_lemeshow": hosmer_lemeshow(y, p), "ece_10_equal_count": expected_calibration_error(y, p)}
 
 
-# ------------------------------------------------------------------ fuliza_late diagnostic (temporary fits only)
 def fuliza_diagnostic(tr, te, features, settings, n_boot: int = N_BOOT_COEF, seed: int = SEED) -> dict:
-    """fuliza_late is a post-application OUTCOME (a Fuliza draw in the 60 days after the application unpaid after 30
-    days), banned as a model input in train_models.py. Diagnostic only: its univariate AUC for default, and its
-    coefficient when added to the logistic pipeline refitted on TRAIN rows (bootstrap). The refits are local objects,
-    never saved; the deployed model has no fuliza_late coefficient."""
+    """Diagnostic for fuliza_late, a post-application outcome banned as a model input: its univariate AUC and
+    its bootstrap coefficient in temporary refits on training rows (never saved)."""
     yte = te.defaulted.astype(int).to_numpy()
     f_te = te.fuliza_late.astype(float).to_numpy()
     boot = stratified_bootstrap_auc(yte, {"fuliza_late": f_te}, N_BOOT, seed)["fuliza_late"]
@@ -295,7 +272,6 @@ def fuliza_diagnostic(tr, te, features, settings, n_boot: int = N_BOOT_COEF, see
             "coef_bootstrap_resamples": n_boot}
 
 
-# ------------------------------------------------------------------ figures
 def _figures(out: Path, dec: pd.DataFrame, p_test, tiers: pd.DataFrame, auc_tbl: pd.DataFrame) -> list:
     import matplotlib
     matplotlib.use("Agg")
@@ -341,7 +317,6 @@ def _figures(out: Path, dec: pd.DataFrame, p_test, tiers: pd.DataFrame, auc_tbl:
     return files
 
 
-# ------------------------------------------------------------------ report
 def _fmt(v, d=3):
     return "-" if v is None or (isinstance(v, float) and math.isnan(v)) else f"{v:.{d}f}"
 
@@ -357,12 +332,10 @@ def _ci(lo_hi, d=3, pct=False):
 
 def verdict(cals: dict, dec: pd.DataFrame, tiers: dict, monos: dict) -> dict:
     """Plain-language reading of the checks, by fixed rules so the report and the numbers never disagree.
-    cals / tiers / monos: {"test": ..., "oof_train": ..., "validation": ...}.
 
-    Calibration counts as POOR when, in the test set or the larger out-of-fold sample, the calibration-in-the-large
-    interval excludes 0 or the slope interval excludes 1; or a tier's 95% interval misses its PD band in any sample; or
-    the Hosmer-Lemeshow p-value is below 0.05, or the tiers are out of order, in at least two of the three samples. A
-    flag in one sample only is reported as noise-level (the test set has 62 defaults)."""
+    Calibration is POOR if, in the test or out-of-fold sample, the calibration-in-the-large interval excludes 0
+    or the slope interval excludes 1; if a tier's interval misses its PD band in any sample; or if
+    Hosmer-Lemeshow p < 0.05 or the tiers are out of order in at least two of the three samples."""
     def bias(c):
         lo, hi = c["calibration_in_the_large_ci"]
         return "under" if lo > 0 else "over" if hi < 0 else None
@@ -604,7 +577,6 @@ def write_report(path: Path, S: dict, dec: pd.DataFrame, dec_oof: pd.DataFrame, 
     path.write_text("\n".join(L), encoding="utf-8")
 
 
-# ------------------------------------------------------------------ main
 def main(argv=None) -> dict:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--features", default="data/processed/features.parquet")

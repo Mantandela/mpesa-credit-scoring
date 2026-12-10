@@ -1,10 +1,4 @@
-"""Web app service layer (app/service.py): Check score, estimated eligibility, Apply (fresh scoring), privacy.
-
-Uses a toy model trained in a temporary folder (tests/app_helpers.py) and synthetic statements only. Under that
-model the default toy statement is Very high risk (not eligible) and RICH (about KES 164,000 a month) is Low risk:
-eligible up to KES 34,300, comfortable up to KES 9,200. Every test runs on SQLite, and on PostgreSQL too when
-DATABASE_URL points at one (marked `postgres`).
-"""
+"""Tests for the web app service layer: scoring, eligibility, applications and privacy."""
 import json
 import re
 import threading
@@ -70,7 +64,6 @@ def _later(check, days):
     return datetime.fromisoformat(check["created_at"]).timestamp() + days * 86400
 
 
-# ---------------------------------------------------------------- check score
 def test_score_check_returns_the_summary_with_eligibility_and_saves_it(env, rich_bytes):
     s = _check(env, rich_bytes)
     assert 300 <= s["score"] <= 850 and 0 < s["pd"] < 1 and s["tier"].endswith("risk")
@@ -131,7 +124,6 @@ def test_only_vendors_can_score_or_apply(env, csv_bytes):
         _submit(env, csv_bytes, user=lender)
 
 
-# ---------------------------------------------------------------- affordability (what-if, no re-scoring)
 @pytest.mark.parametrize("ratio, band", [
     (0.0, "comfortable"), (0.056, "comfortable"), (H.REAL_P50, "comfortable"), (0.0564, "stretched"),
     (0.419, "stretched"), (H.REAL_P85, "stretched"), (0.4195, "heavy"), (5.0, "heavy")])
@@ -147,7 +139,6 @@ def test_affordability_band_without_income_and_monotone(env):
     assert bands == sorted(bands) and set(bands) == {0, 1, 2}
 
 
-# ---------------------------------------------------------------- apply: with a saved score check
 def test_apply_succeeds_with_a_fresh_check_and_the_snapshot_comes_from_it(env, csv_bytes, rich_bytes):
     old = _check(env, csv_bytes)                      # an older saved check from ANOTHER statement (Very high)
     check = _check(env, rich_bytes)                   # the one applied with (Low risk)
@@ -288,7 +279,6 @@ def test_audit_rows_hold_fixed_codes_and_ids_only(env, rich_bytes, csv_bytes):
         assert s not in text, s
 
 
-# ---------------------------------------------------------------- references
 def test_two_vendors_applying_at_the_same_time_get_different_references(env):
     """Two vendors, each on its own connection, store 5 applications at the same moment (a barrier releases them
     together). References come from the row id, so all 10 differ and match their rows."""
@@ -338,7 +328,6 @@ def test_delete_saved_results_keeps_sent_applications(env, rich_bytes):
     assert [r["detail"] for r in H.rows(env["conn"], "audit_log", action="delete_saved_results")] == ["checks=2"]
 
 
-# ---------------------------------------------------------------- privacy and files
 def test_no_statement_content_in_the_database_or_audit_log(env, rich_bytes):
     s = _check(env, rich_bytes, name="JANE WANJIKU statement 0722987654.csv")
     out = _submit(env, s["check_id"], amount=9000)

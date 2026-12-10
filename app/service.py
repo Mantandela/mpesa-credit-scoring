@@ -1,22 +1,4 @@
-"""All app logic, free of any UI code. Pages call these functions and only render the results.
-
-Every function takes the database connection first (app/db.py: SQLite or PostgreSQL through SQLAlchemy Core). A
-function that writes more than one row does so in ONE transaction.
-
-Two separate flows:
-- Check score (run_score_check): score an uploaded statement at the MEDIAN request (predict.py does this) and add
-  the estimated eligibility (src/eligibility.py, a prototype policy). No amount or term is asked for.
-- Apply (submit_application): uses the vendor's SAVED score check (at most APPLY_CHECK_MAX_AGE_DAYS old); there is no
-  second upload. The check's estimated limit decides whether anything is sent, and the lender receives a summary
-  snapshot built from that check (never recomputed, never the statement). The application row stores the check id.
-
-Privacy: an uploaded statement is read once, in memory, through predict.score_uploaded_file (one temporary file,
-deleted in a `finally`). Nothing from the statement is stored, logged or put in an error message: the database keeps
-only results (score, ratings, reason phrases, request, derived monthly income, eligibility amounts, rows read), and
-the audit log keeps actions, ids and fixed reason codes (never amounts, file names or statement content).
-
-Model files: APP_MODEL_PATH and APP_REFERENCE_PATH override models/logistic.joblib and models/reference.json.
-"""
+"""Vendor-side app logic (accounts, score checks, applications, repayments), free of UI code."""
 import json
 import math
 import os
@@ -91,7 +73,6 @@ class UserError(ValueError):
     """A problem the user can fix. The message is fixed text: it never holds statement content."""
 
 
-# ------------------------------------------------------------------ reference values
 def model_path() -> Path:
     return Path(os.environ.get("APP_MODEL_PATH") or ROOT / "models" / "logistic.joblib")
 
@@ -126,13 +107,12 @@ def typical_amount_range() -> tuple:
 
 
 def cutoffs() -> EL.Cutoffs:
-    """The affordability band cutoffs of the reference file (never hard-coded)."""
+    """The affordability band cutoffs from the reference file."""
     return EL.cutoffs_from_reference(reference())
 
 
 def warm_up() -> None:
-    """Load the model and the SHAP explainer (a few seconds) in a background thread; errors are ignored here and
-    reported when the user scores."""
+    """Load the model and SHAP explainer in a background thread; errors surface when the user scores."""
     def _run():
         try:
             P.warm_up(str(model_path()), str(reference_path()))
@@ -141,7 +121,6 @@ def warm_up() -> None:
     threading.Thread(target=_run, daemon=True).start()
 
 
-# ------------------------------------------------------------------ affordability (no re-scoring)
 def affordability_band(amount, monthly_income, ref: dict | None = None) -> str:
     """'comfortable' / 'stretched' / 'heavy' from amount / monthly income and the cutoffs in reference.json
     (ratio <= p50, <= p85, above); 'unknown' without income. Same rule as predict._affordability."""
@@ -153,8 +132,7 @@ def affordability_band(amount, monthly_income, ref: dict | None = None) -> str:
 
 
 def affordability(amount, monthly_income, ref: dict | None = None) -> dict:
-    """The loan check for one amount: share of monthly income, band, and whether the amount is outside the range of
-    simulated requests. Recomputed from monthly income only; the score is never touched."""
+    """Share of monthly income, band and out-of-range flag for one amount; never re-scores."""
     ref = ref or reference()
     ok = monthly_income is not None and math.isfinite(float(monthly_income)) and float(monthly_income) > 0
     lo, hi = float(ref["requested_amount"]["p01"]), float(ref["requested_amount"]["p99"])
@@ -162,11 +140,10 @@ def affordability(amount, monthly_income, ref: dict | None = None) -> dict:
             "band": affordability_band(amount, monthly_income, ref), "outside_typical_range": not lo <= float(amount) <= hi}
 
 
-# ------------------------------------------------------------------ accounts
 def register_vendor(conn, name, email, password, confirm, now=None) -> dict:
     """Self-registration (vendors only). Returns the new user."""
     auth.check_new_password(password, confirm)
-    with db.transaction(conn):                      # the user and its audit row, together
+    with db.transaction(conn):
         uid = auth.create_user(conn, email, name, password, "vendor", now=now)
         db.audit(conn, "register", actor_id=uid, target=f"user:{uid}", now=now)
     return auth.get_user(conn, uid)
@@ -191,15 +168,14 @@ def org_taken(conn, org: str) -> bool:
 
 
 def register_lender(conn, name, email, org_name, password, confirm, now=None) -> dict:
-    """Self-registration of a lender: always role "lender", active at once (no role parameter, so it can never create
-    an admin). A lender account IS the organisation, so the name must be new: one lender account per organisation."""
+    """Self-register a lender account. The role is fixed, and each organisation may have only one account."""
     auth.check_new_password(password, confirm)
     org = normalise_org(org_name)
     if not org:
         raise auth.AuthError(ORG_MISSING)
     if not ORG_MIN <= len(org) <= ORG_MAX:
         raise auth.AuthError(ORG_LENGTH)
-    with db.transaction(conn):                      # the check, the user and its audit row, together
+    with db.transaction(conn):
         if org_taken(conn, org):
             raise auth.AuthError(ORG_TAKEN)
         uid = auth.create_user(conn, email, name, password, "lender", org_name=org, now=now)
@@ -236,7 +212,6 @@ def change_password(conn, user, current, new, confirm) -> None:
         db.audit(conn, "password_changed", actor_id=user["id"])
 
 
-# ------------------------------------------------------------------ scoring an upload (shared by both flows)
 def _upload_bytes(file, filename) -> tuple:
     name = filename if filename is not None else getattr(file, "name", "")
     ext = Path(str(name)).suffix.lower()
@@ -275,9 +250,9 @@ def _phrase(label: str) -> str:
 
 
 def _score_upload(file, filename, amount=None, term=None) -> tuple:
-    """Read the upload (in memory; one temporary file deleted in a finally inside predict) and score it.
-    amount/term None = the median request. Returns (predict result, amount used, term used).
-    Raises UserError with a fixed message for anything the user can fix; never the exception text."""
+    """Score an uploaded statement in memory; amount/term None = the median request.
+    Returns (result, amount, term). Raises UserError with a fixed message for anything the user
+    can fix, never the exception text."""
     data, ext = _upload_bytes(file, filename)
     if amount is None or term is None:
         amount, term = median_request()
@@ -305,8 +280,7 @@ def _score_upload(file, filename, amount=None, term=None) -> tuple:
 
 
 def _score_or_audit(conn, user, file, filename, amount=None, term=None, now=None) -> tuple:
-    """_score_upload, and an "upload_rejected" audit row with a fixed reason code when the statement is refused.
-    The UserError is raised again unchanged; losing the audit row never hides it."""
+    """_score_upload, writing an "upload_rejected" audit row when the statement is refused."""
     try:
         return _score_upload(file, filename, amount, term)
     except UserError as e:
@@ -347,11 +321,10 @@ def _summary(res: dict, amount: float, term: float, created) -> dict:
     }
 
 
-# ------------------------------------------------------------------ check score
 def run_score_check(conn, user, file, filename=None, now=None) -> dict:
-    """Score an uploaded statement for a vendor (at the median request) and return the summary with the estimated
-    eligibility. `file` is a Streamlit UploadedFile, a binary file object or bytes (then pass `filename`; only its
-    extension is used). The statement is never stored; the summary is saved only if save_results is on."""
+    """Score a vendor's statement at the median request and return the summary with eligibility.
+    `file` is an UploadedFile, a file object or bytes (pass `filename` with bytes). The summary
+    is saved only if save_results is on."""
     auth.require_role(user, "vendor")
     res, amount, term = _score_or_audit(conn, user, file, filename, now=now)
     created = db.utcnow(now)
@@ -359,7 +332,7 @@ def run_score_check(conn, user, file, filename=None, now=None) -> dict:
     summary["save_error"] = None
     el = summary["eligibility"]
     try:
-        with db.transaction(conn):                 # the saved check and its audit row, together
+        with db.transaction(conn):
             if user.get("save_results"):
                 r = conn.execute(insert(score_checks).values(
                     user_id=user["id"], created_at=created, score=summary["score"], pd=summary["pd"],
@@ -396,8 +369,7 @@ def _check_from_row(row: dict) -> dict:
 
 
 def recent_checks(conn, user_id, limit: int | None = 5) -> list:
-    """The saved checks of a vendor, newest first: at most `limit` (None = all). The one checks query of a page: Home
-    and Result take the latest 5 (the score card and its chart), History takes all of them."""
+    """The vendor's saved checks, newest first, at most `limit` (None = all)."""
     stmt = (select(score_checks).where(score_checks.c.user_id == user_id)
             .order_by(score_checks.c.created_at.desc(), score_checks.c.id.desc()))
     if limit is not None:
@@ -428,16 +400,13 @@ def delete_saved_results(conn, user, now=None) -> int:
     return int(n)
 
 
-# ------------------------------------------------------------------ lenders and applications
 def list_lenders(conn) -> list:
     return db.all_rows(conn, select(users.c.id, users.c.org_name)
                        .where(users.c.role == "lender", users.c.is_active.is_(True)).order_by(users.c.org_name, users.c.id))
 
 
 def snapshot(summary: dict) -> dict:
-    """What a lender receives, from ONE scoring of the statement: score, tier, chance of default, pillar ratings,
-    reasons, data notes, the requested amount and term, the affordability band of that amount and the estimated
-    eligibility. Nothing else (no statement, no transactions, no monthly income)."""
+    """What a lender receives: the score summary, request and eligibility; never the statement or monthly income."""
     el = summary["eligibility"]
     return {
         "score": int(summary["score"]),
@@ -453,9 +422,7 @@ def snapshot(summary: dict) -> dict:
 
 
 def _insert_application(conn, vendor, lender, snap: dict, now=None, check_id: int | None = None) -> dict:
-    """Store an application bound to the score check it was made from. The reference is "A-" + (row id + 100), set in
-    the same transaction as the insert: ids are unique, so two applications sent at the same moment can never share
-    a reference. Audit row "application_submitted": the application id and the score check id only."""
+    """Store an application bound to its score check, setting its "A-" reference in the same transaction."""
     created = db.utcnow(now)
     with db.transaction(conn):
         app_id = int(conn.execute(insert(applications).values(
@@ -498,19 +465,12 @@ def check_for_apply(conn, user, now=None) -> tuple:
 
 
 def submit_application(conn, user, lender_id, check_id, amount, term, consent, now=None) -> dict:
-    """Apply for a loan with one of the vendor's SAVED score checks. There is no upload and nothing is re-scored.
+    """Apply for a loan with one of the vendor's saved score checks (no upload, no re-scoring).
 
-    Server-side rules, in this order: vendor only; consent; an active lender; amount and term above 0; the check
-    belongs to this vendor (a forged or unknown id gets the same "not available" message); it is at most
-    APPLY_CHECK_MAX_AGE_DAYS old; the check's estimated eligibility allows the amount; and no application from this
-    vendor to this lender with this check is still pending.
-
-    Returns {"outcome", "result" (the check), "max_amount", "application"}:
-      "sent"                    stored, bound to the check (applications.check_id), snapshot built from the check
-      "not eligible"            nothing sent
-      "not enough income data"  nothing sent
-      "above limit"             nothing sent; max_amount says how much the vendor can apply for
-    Raises UserError for everything else (consent, lender, amount, check unavailable or expired, duplicate)."""
+    Returns {"outcome", "result", "max_amount", "application"}; outcome is "sent", "not eligible",
+    "not enough income data" or "above limit" (max_amount is then the most the vendor can apply for).
+    Raises UserError for consent, lender, amount, an unavailable or expired check, or a duplicate pending
+    application."""
     auth.require_role(user, "vendor")
     if not consent:
         raise UserError(MSG_CONSENT)
@@ -556,7 +516,6 @@ def submit_application(conn, user, lender_id, check_id, amount, term, consent, n
     return out
 
 
-# ------------------------------------------------------------------ repayments (shared rules; writes are in staff_service)
 REPAYING, ON_TIME, LATE, DEFAULTED = db.REPAYMENT_STATUSES
 TERMINAL_STATUSES = (ON_TIME, LATE, DEFAULTED)
 REPAYMENT_LABEL = {REPAYING: "Repaying", ON_TIME: "Repaid on time", LATE: "Repaid late", DEFAULTED: "Defaulted"}
@@ -595,8 +554,7 @@ def repayment_view(app_status: str, decided_at, term_days, repay_status=None, st
 
 
 def list_applications(conn, vendor_id, now: float | None = None) -> list:
-    """The vendor's applications, newest first (ONE query), with the repayment status and due date of approved ones.
-    Never the lender's repayment note."""
+    """The vendor's applications, newest first, with repayment status and due date (never the lender's note)."""
     a, r = applications, repayments
     rows = db.all_rows(conn, select(a.c.id, a.c.ref, a.c.status, a.c.lender_note, a.c.created_at, a.c.decided_at,
                                     a.c.snapshot_json, users.c.org_name, r.c.status.label("repay_status"),

@@ -1,19 +1,4 @@
-"""Database layer of the web app: SQLAlchemy 2.x Core on SQLite (default) or PostgreSQL (e.g. Neon).
-
-Which database: DATABASE_URL from the environment, else DATABASE_URL in st.secrets, else SQLite at
-data/private/app.db (APP_DB_PATH overrides the file). postgresql:// and postgres:// URLs are rewritten to
-postgresql+psycopg://. The URL holds credentials: it is never printed, logged or put in an error message (connection
-errors are replaced by DatabaseUnavailable with a fixed message; engines use hide_parameters=True so SQL errors never
-show the values either).
-
-The schema is defined once below and created idempotently (create_all with checkfirst) on both databases. All
-queries are SQLAlchemy Core constructs, so every value is a bound parameter. No statement content is ever stored: a
-score check keeps the result only, and the audit log holds actions and ids.
-
-Connections: one engine per URL per process (cached here; the app wraps it in st.cache_resource), pool_pre_ping and
-pool_recycle=300. The app opens one connection per script run and closes it at the end. Writes go through
-transaction(); a write of several rows is one transaction.
-"""
+"""Database layer: the schema and connections for SQLite or PostgreSQL (SQLAlchemy Core)."""
 import os
 import sys
 import threading
@@ -37,7 +22,7 @@ class DatabaseUnavailable(RuntimeError):
 
 
 class UTCDateTime(TypeDecorator):
-    """Timezone-aware UTC datetimes on both databases (SQLite stores them without an offset; they are read back as UTC)."""
+    """Timezone-aware UTC datetimes; SQLite stores them without an offset."""
     impl = DateTime(timezone=True)
     cache_ok = True
 
@@ -55,7 +40,6 @@ class UTCDateTime(TypeDecorator):
         return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
 
-# ------------------------------------------------------------------ schema (one definition for both databases)
 metadata = MetaData()
 
 users = Table(
@@ -95,7 +79,7 @@ score_checks = Table(
     Column("monthly_income", Float),
     Column("affordability_band", Text, nullable=False),
     Column("rows_read", Integer, nullable=False),
-    Column("max_amount", Float),              # estimated eligibility (src/eligibility.py); NULL = not enough income data
+    Column("max_amount", Float),  # NULL = not enough income data
     Column("comfortable_amount", Float),
 )
 Index("ix_score_checks_user_id", score_checks.c.user_id)
@@ -125,7 +109,7 @@ repayments = Table(
     "repayments", metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
     Column("application_id", Integer, ForeignKey("applications.id"), nullable=False, unique=True),
-    Column("due_date", Date, nullable=False),                    # decision date (Nairobi) + repay-within days
+    Column("due_date", Date, nullable=False),  # decision date + repay-within days
     Column("status", Text, nullable=False, server_default="repaying"),
     Column("recorded_by", Integer, ForeignKey("users.id")),
     Column("recorded_at", UTCDateTime()),
@@ -149,7 +133,6 @@ Index("ix_audit_log_ts", audit_log.c.ts)
 TABLES = {t.name: t for t in (users, score_checks, applications, repayments, audit_log)}
 
 
-# ------------------------------------------------------------------ settings
 def db_path() -> Path:
     return Path(os.environ.get("APP_DB_PATH") or DEFAULT_PATH)
 
@@ -187,7 +170,6 @@ def backend_name(url_or_engine) -> str:
     return "sqlite" if name.startswith("sqlite") else "postgresql" if name.startswith("postgres") else "other"
 
 
-# ------------------------------------------------------------------ engines and connections
 def _sqlite_foreign_keys(dbapi_conn, _record):
     cur = dbapi_conn.cursor()
     cur.execute("PRAGMA foreign_keys = ON")
@@ -265,7 +247,7 @@ def _with_retry(fn):
 
 
 def connect(engine: Engine | None = None) -> Connection:
-    """Open a connection (retry once on OperationalError). Close it when done; the app does so after every run."""
+    """Open a connection, retrying once on OperationalError."""
     engine = engine or get_engine()
 
     def _open():
@@ -308,7 +290,6 @@ def end_read(conn: Connection) -> None:
         conn.rollback()
 
 
-# ------------------------------------------------------------------ helpers
 def utcnow(now: float | None = None) -> datetime:
     """Current UTC time (aware), or `now` seconds since the epoch (the tests control the clock)."""
     return datetime.now(timezone.utc) if now is None else datetime.fromtimestamp(now, timezone.utc)

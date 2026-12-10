@@ -29,7 +29,6 @@ def row(tx, app):
     return Fe.build_row(tx, app)
 
 
-# ---------------------------------------------------------------- hand-checked values
 # The toy vendor (tests/toy.py): till payment of 200 every day, a supplier payment of 300 on days where day%7==3,
 # an agent withdrawal of 500 plus a fee of 11 where day%7==5, a paybill of 800 where day%30==10, and a Fuliza draw of 300
 # repaid with 309 two days later where day%15==6. At the application date (day 73) the history is 73 days.
@@ -75,7 +74,6 @@ def test_feature_count_and_no_label_or_slicing_columns(tx):
     assert not cols & set(Fe.META) and not cols & {"persona", "gender", "defaulted", "latent_risk", "hidden_shock", "txn_type_true"}
 
 
-# ---------------------------------------------------------------- the no-leakage rule
 def test_changing_everything_after_the_application_date_changes_no_feature(tx, app):
     cut = pd.Timestamp(APP_DATE)
     later = tx.copy()
@@ -107,7 +105,6 @@ def test_leakage_test_passes_for_the_real_builder_and_catches_a_leaky_one(tx, mo
     assert Fe.leakage_test(tx, apps, n=3) > 0
 
 
-# ---------------------------------------------------------------- other rules
 def test_failed_payment_share_counts_failed_rows_but_income_ignores_them(tx, app):
     assert Fe.build_row(tx, app)["failed_payment_share_90"] == 0
     bad = tx.iloc[[0]].copy()
@@ -143,7 +140,6 @@ def test_ratio_with_no_income_is_missing_not_infinite(tx):
     assert not any(np.isinf(v) for v in r.values() if isinstance(v, float))
 
 
-# ---------------------------------------------------------------- chunked build equals the in-memory build
 def _write_chunks(path, frames):
     import pyarrow as pa
     import pyarrow.parquet as pq
@@ -175,7 +171,6 @@ def test_a_vendor_split_over_two_row_groups_stops_the_run(tmp_path):
         Fe.build_in_chunks(str(tmp_path / "c.parquet"), toy.make_apps("V0001", ("2026-03-01",)))
 
 
-# ---------------------------------------------------------------- the command-line stage end to end
 def test_main_writes_features_and_the_column_list(tmp_path, monkeypatch):
     syn, interim, out = tmp_path / "syn", tmp_path / "interim", tmp_path / "processed"
     syn.mkdir(), interim.mkdir()

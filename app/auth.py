@@ -1,11 +1,4 @@
-"""Passwords, sign-in with lockout, and the role guard used by every page.
-
-Passwords are hashed with hashlib.scrypt (n=2**14, r=8, p=1) and a random 16-byte salt per user, and compared with
-hmac.compare_digest. After 5 failed sign-ins in a row an account is locked for 10 minutes; a successful sign-in
-resets the counter. The failure counter and the lock are updated by ONE atomic UPDATE statement, so concurrent
-attempts cannot lose a count. Unknown email and wrong password give the same message. Emails are stored and compared
-lower-cased. `now` (seconds since the epoch) can be passed in so the tests control the clock.
-"""
+"""Password hashing, sign-in with account lockout, and the role guard used by every page."""
 import hashlib
 import hmac
 import re
@@ -49,7 +42,7 @@ def verify_password(password: str, hash_hex: str, salt_hex: str) -> bool:
     return hmac.compare_digest(candidate, hash_hex)
 
 
-_DUMMY = hash_password("not-a-real-password-0000")        # equal work for unknown emails
+_DUMMY = hash_password("not-a-real-password-0000")  # unknown emails cost the same time as wrong passwords
 
 
 def check_new_password(password: str, confirm: str | None = None) -> None:
@@ -76,8 +69,7 @@ def find_user_id(conn, email: str) -> int | None:
 
 
 def create_user(conn, email, name, password, role, org_name=None, now=None) -> int:
-    """Insert a user. Vendors and lenders sign up through service.register_vendor and service.register_lender;
-    lenders and admins are also added by an admin (staff_service.create_staff_user) or by scripts."""
+    """Insert a user and return the new id."""
     if role not in ROLES:
         raise ValueError(f"unknown role {role!r}")
     email = normalise_email(email)

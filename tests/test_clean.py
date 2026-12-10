@@ -7,7 +7,6 @@ import clean
 import toy
 
 
-# ---------------------------------------------------------------- classification (wording from docs/data_dictionary.md)
 WORDING = [
     ("Merchant Payment from CP_0412", "TILL_PAYMENT_IN"),
     ("Funds received from - CP_0412", "SEND_MONEY_IN"),
@@ -60,7 +59,6 @@ def test_unknown_wording_is_kept_and_flagged_by_direction():
     assert sorted(new.txn_type) == ["OTHER_IN", "OTHER_OUT"] and new.flag_unknown_wording.all()
 
 
-# ---------------------------------------------------------------- a clean statement
 def test_clean_statement_raises_no_flag_and_matches_the_truth(clean_vendor):
     assert not clean_vendor[clean.FLAGS].any().any()
     assert (clean_vendor.txn_type == clean_vendor.txn_type_true).all()
@@ -92,7 +90,6 @@ def test_newest_first_input_is_sorted_oldest_first_without_flags(raw_vendor):
     assert not out[clean.FLAGS].any().any()
 
 
-# ---------------------------------------------------------------- each validation rule fires (and only when it should)
 def _flags_after(mutate, as_of="2026-12-31"):
     raw = toy.make_vendor(days=60)
     mutate(raw)
@@ -141,13 +138,11 @@ def test_cleaning_does_not_use_the_truth_column(raw_vendor):
     assert (out.txn_type == clean.clean(raw_vendor, as_of="2026-12-31").txn_type).all()
 
 
-# ---------------------------------------------------------------- report
 def test_report_counts_rows_and_agreement(clean_vendor):
     text = clean.report(clean_vendor)
     assert f"{len(clean_vendor):,} lines" in text and "Agreement: 100.0000%" in text and "flag_balance_break" in text
 
 
-# ---------------------------------------------------------------- chunked cleaning (whole vendors per row group)
 def _write_chunks(path, frames):
     import pyarrow as pa
     import pyarrow.parquet as pq
@@ -179,7 +174,6 @@ def test_chunked_cleaning_finds_a_receipt_repeated_across_chunks(tmp_path):
     assert stats["global_duplicate_receipts"] == 1
 
 
-# ---------------------------------------------------------------- real statement reader
 def test_real_statement_reader_finds_header_parses_numbers_and_orders_oldest_first(tmp_path):
     pytest.importorskip("openpyxl")
     rows = [["MPESA FULL STATEMENT", None, None, None, None, None, None],

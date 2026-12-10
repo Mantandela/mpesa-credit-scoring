@@ -1,12 +1,4 @@
-"""Tests on the generated data itself (the sample in data/sample/, made by scripts/make_sample.py).
-
-By default the tests read data/sample/. To run the same tests on your FULL data, point them at it:
-    PowerShell:  $env:CREDIT_DATA_DIR = "data"; python -m pytest tests/test_data.py
-Each test is skipped when the folder is missing, so a fresh clone without data still passes.
-
-These tests check the data that is stored, so they do not notice a generator change until the sample is made again.
-The code itself is checked by the other test files, which use small statements built in tests/toy.py.
-"""
+"""Tests on the stored generated data (data/sample/, or the folder in CREDIT_DATA_DIR)."""
 import json
 import os
 
@@ -68,7 +60,6 @@ def cols():
     return json.load(open(_path("processed", "feature_columns.json")))
 
 
-# ---------------------------------------------------------------- generated statements (rules from docs/data_dictionary.md)
 def test_all_five_personas_are_present_and_known(vendors):
     assert set(vendors.persona) == set(C.PERSONAS)
 
@@ -114,7 +105,6 @@ def test_hidden_shock_looks_standard_normal_and_no_outcome_is_stored_with_the_ap
     assert not OUTCOME_COLUMNS & set(apps.columns)
 
 
-# ---------------------------------------------------------------- cleaned statements
 def test_cleaning_kept_every_row_and_raised_no_integrity_flag(tx, ctx):
     assert len(ctx) == len(tx) and set(ctx.receipt_no) == set(tx.receipt_no)
     for flag in ("flag_both_amounts", "flag_balance_break", "flag_duplicate_receipt", "flag_time_not_increasing", "flag_negative"):
@@ -125,7 +115,6 @@ def test_classification_from_the_wording_matches_the_generator_truth(ctx):
     assert (ctx.txn_type == ctx.txn_type_true).mean() > 0.999
 
 
-# ---------------------------------------------------------------- features and labels
 def test_one_feature_row_per_application(feat, apps):
     assert feat.application_id.is_unique and set(feat.application_id) == set(apps.application_id)
 
@@ -172,7 +161,6 @@ def test_nothing_after_the_application_date_is_needed_for_the_stored_features(fe
             assert np.isclose(float(full[k]), float(cut[k]), equal_nan=True), (app.application_id, k)
 
 
-# ---------------------------------------------------------------- rates (only meaningful with enough applications)
 def test_default_rate_and_persona_order_on_a_large_dataset(feat):
     if len(feat) < 1500:
         pytest.skip("rate checks need the full data: set CREDIT_DATA_DIR=data")

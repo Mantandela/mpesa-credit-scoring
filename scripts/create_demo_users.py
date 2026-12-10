@@ -1,14 +1,4 @@
-"""Create the demo accounts: 1 vendor, 2 lenders (Umoja SACCO, Tumaini Microfinance) and 1 admin.
-
-Passwords come from environment variables, or are generated at random and printed ONCE (store them yourself; they
-are not saved in plain text anywhere). No password is hard-coded. Existing accounts are left unchanged.
-
-    DEMO_VENDOR_PASSWORD, DEMO_UMOJA_PASSWORD, DEMO_TUMAINI_PASSWORD, DEMO_ADMIN_PASSWORD   (optional, >= 10 characters)
-    DATABASE_URL     (optional: PostgreSQL, e.g. Neon; never printed)
-    APP_DB_PATH      (optional: the SQLite file when DATABASE_URL is not set; default data/private/app.db)
-
-Run from the repo root:  python scripts/create_demo_users.py
-"""
+"""Create the demo vendor, lender and admin accounts (passwords from DEMO_*_PASSWORD or generated)."""
 import os
 import secrets
 import sys

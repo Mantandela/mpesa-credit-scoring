@@ -1,24 +1,4 @@
-"""Nuru theme (the approved redesign): Outfit headings and big numbers, Roboto body, a light grey page, white cards
-with a 1px border and 24px radius, indigo primary, pill-shaped buttons, and status pills whose BACKGROUND carries the
-meaning (their text is always #0E1226).
-
-Everything is CSS injected with st.markdown (style-only st.html can be dropped on a rerun): CSS once per run for every
-page, AUTH_CSS on Sign in and Create account only, MOTION_CSS on the vendor's Check score, Result and Reasons only (the
-only place a tilt is used; never on auth, lender or admin pages).
-
-Responsive layout (one render per page, laid out by media queries):
-- below 900px (phone and small tablet): a centred column (padding 20px 16px), the page header as a top bar (menu
-  button, title, avatar) and a tab bar fixed to the bottom of the screen.
-- from 900px (laptop): a fixed 252px white sidebar (logo, "Menu", nav pills, the user and a sign-out icon button) and
-  the content area padded 32px 44px. Two-column grids sit side by side from 1100px.
-
-Containers are styled through their keys: "card_*" white card (card_hero: the indigo score card), "grid_<kind>_*" two
-columns ("fixed", "even", "rev", "side"), "page_head" the header, "shell_side" the sidebar ("sidenav_*" its items),
-"shell_main" the content area, "bottom_nav" the tab bar, "menu_*" the items of the phone menu, "qa_*" the quick actions.
-
-Icons are inline SVG line icons. Buttons cannot hold SVG markup, so their icons are the same SVGs as CSS data URIs
-(see icon_uri); everywhere else they are inline <svg> elements (components.icon).
-"""
+"""Visual theme: design tokens, icons and the CSS injected into every page."""
 import base64
 import functools
 from pathlib import Path
@@ -30,7 +10,6 @@ ROOT = Path(__file__).resolve().parent.parent
 BRAND_DIR = ROOT / "assets" / "brand"
 LOGO_FILE, ICON_FILE = "nuru-logo.png", "nuru-icon.png"
 
-# ------------------------------------------------------------------ design tokens
 INDIGO = "#3B2FC9"            # primary
 INDIGO_DARK = "#2F25A8"       # hover
 INDIGO_LIGHT = "#7A6CF2"      # end of the hero gradient
@@ -42,8 +21,7 @@ PAGE = "#F6F7F9"
 CARD = "#FFFFFF"
 BORDER = "#E6E8EF"
 MUTED = "#5B6078"             # muted text (6.2:1 on white)
-LABEL = "#6B7089"             # small-caps labels. The brief says #7A7F96, which is 4.0:1 on white and fails WCAG AA for
-                              # 11px text; this is the nearest shade that passes (4.9:1 on white, 4.6:1 on the page)
+LABEL = "#6B7089"  # small-caps labels; darker than the brief's #7A7F96 to pass WCAG AA
 DANGER = "#B42318"
 DANGER_LINE = "#F3C1BC"
 INPUT_LINE = "#E1E3EC"
@@ -98,7 +76,6 @@ def icon_uri(name: str, color: str, stroke: float = 2) -> str:
     return f'url("data:image/svg+xml;utf8,{quote(svg(name, color, stroke=stroke))}")'
 
 
-# ------------------------------------------------------------------ brand assets
 @functools.lru_cache(maxsize=None)
 def brand_uri(name: str) -> str | None:
     """A file of assets/brand as a base64 data URI (cached), or None when it is missing or unreadable."""
@@ -110,7 +87,7 @@ def brand_uri(name: str) -> str | None:
 
 
 def page_icon():
-    """The browser-tab icon: assets/brand/nuru-icon.png, else a drawn indigo tile (so a missing file never crashes)."""
+    """The browser-tab icon, falling back to a drawn tile if the brand file is missing."""
     path = BRAND_DIR / ICON_FILE
     if path.is_file():
         try:
@@ -132,7 +109,6 @@ def favicon():
     return img
 
 
-# ------------------------------------------------------------------ icons on buttons
 MENU_ICONS = {"home": "home", "score": "gauge", "apply": "wallet", "history": "receipt", "profile": "user", "signout": "logout",
               "queue": "inbox", "decided": "check_circle", "lprofile": "user", "overview": "bars", "users": "users",
               "audit": "clock", "aprofile": "user"}
@@ -688,7 +664,7 @@ def css() -> str:
     return CSS.replace("</style>", _icon_css() + "\n</style>")
 
 
-# Sign in and Create account only (injected by those two pages, after the main theme). NO tilt or perspective here.
+# Sign-in and sign-up pages only, injected after the main theme.
 AUTH_TICK = GOLD
 AUTH_CSS = """
 <style>
@@ -775,7 +751,7 @@ AUTH_CSS = """
 </style>
 """
 
-# Vendor Check score, Result and Reasons only: the ONE place a tilt is used. Off for prefers-reduced-motion.
+# Tilt animation for the vendor Check score, Result and Reasons pages; off for prefers-reduced-motion.
 TILT_FROM = "perspective(1800px) rotateY(-32deg) rotateZ(4deg) translateX(220px) scale(.86)"
 EASE = "cubic-bezier(.22,.8,.2,1)"
 MOTION_CSS = f"""
@@ -797,18 +773,16 @@ MOTION_CSS = f"""
 
 
 def inject_auth() -> None:
-    """The Sign in / Create account styles, injected like the main theme (st.markdown, hidden wrapper)."""
+    """Inject the sign-in and sign-up styles."""
     st.markdown(AUTH_CSS, unsafe_allow_html=True)
 
 
 def inject_motion(*classes: str) -> None:
-    """The tilt animation (vendor Check score, Result, Reasons only). `classes` switch it on for this run, e.g.
-    "tilt-in-hero" right after a score was computed, "tilt-out-upload" while it is being computed."""
+    """Inject the tilt animation; `classes` (e.g. "tilt-in-hero") switch it on for this run."""
     marks = "".join(f'<span class="{c}"></span>' for c in classes)
     st.markdown(MOTION_CSS + (f'<div class="motion-marks" hidden>{marks}</div>' if marks else ""), unsafe_allow_html=True)
 
 
 def inject() -> None:
-    """Inject the theme with st.markdown: style-only st.html goes to a separate event container that can be dropped on
-    a rerun, which left some screens unstyled. The empty wrapper is hidden (a hidden <style> still applies)."""
+    """Inject the theme with st.markdown, since style-only st.html can be dropped on a rerun."""
     st.markdown(css(), unsafe_allow_html=True)
