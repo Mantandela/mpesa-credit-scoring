@@ -4,7 +4,7 @@
 var APP_URL = "";
 
 /* The GitHub repository URL, without a trailing slash. Empty leaves the repository links as placeholders. */
-var REPO_URL = "";
+var REPO_URL = "https://github.com/Mantandela/mpesa-credit-scoring";
 var REPO_BRANCH = "main";
 
 (function () {
